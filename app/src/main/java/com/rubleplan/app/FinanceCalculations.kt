@@ -4,8 +4,19 @@ import com.rubleplan.app.data.BudgetEntity
 import com.rubleplan.app.data.RecurringPaymentEntity
 import com.rubleplan.app.data.SavingsGoalEntity
 import java.time.LocalDate
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 object FinanceCalculations {
+    fun parseMoneyToMinorUnits(value: String): Long? {
+        val amount = value.trim().replace(',', '.').toBigDecimalOrNull()
+            ?.takeIf { it > BigDecimal.ZERO }
+            ?.movePointRight(2)
+            ?.setScale(0, RoundingMode.HALF_UP)
+            ?.let { runCatching { it.longValueExact() }.getOrNull() }
+        return amount?.takeIf { it > 0L }
+    }
+
     fun remainingBudget(limitMinor: Long, spentMinor: Long): Long = limitMinor - spentMinor
 
     fun budgetUsagePercent(limitMinor: Long, spentMinor: Long): Int {

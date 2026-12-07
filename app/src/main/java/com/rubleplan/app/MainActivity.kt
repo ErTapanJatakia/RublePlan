@@ -60,7 +60,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
-import java.math.RoundingMode
 import java.text.NumberFormat
 import java.util.Locale
 import java.time.YearMonth
@@ -88,12 +87,7 @@ class FinanceViewModel(private val repository: TransactionRepository) : ViewMode
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun add(title: String, amount: String, type: String, category: String) {
-        val minor = amount.trim().replace(',', '.').toBigDecimalOrNull()
-            ?.takeIf { it > BigDecimal.ZERO }
-            ?.movePointRight(2)
-            ?.setScale(0, RoundingMode.HALF_UP)
-            ?.let { runCatching { it.longValueExact() }.getOrNull() }
-            ?: return
+        val minor = FinanceCalculations.parseMoneyToMinorUnits(amount) ?: return
         if (title.isBlank() || category.isBlank()) return
         viewModelScope.launch {
             repository.add(

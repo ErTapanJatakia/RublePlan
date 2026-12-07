@@ -57,4 +57,20 @@ class FinanceCalculationsTest {
             FinanceCalculations.nextDueEpochDay(december31, RecurringPaymentEntity.MONTHLY))
     }
 
+    @Test fun moneyParserHandlesDecimalSeparatorsAndRounding() {
+        assertEquals(1234L, FinanceCalculations.parseMoneyToMinorUnits("12.34"))
+        assertEquals(125L, FinanceCalculations.parseMoneyToMinorUnits("1,25"))
+        assertEquals(101L, FinanceCalculations.parseMoneyToMinorUnits("1.005"))
+        assertEquals(1235L, FinanceCalculations.parseMoneyToMinorUnits(" 12,345 "))
+    }
+
+    @Test fun moneyParserRejectsInvalidZeroAndOverflowAmounts() {
+        assertTrue(FinanceCalculations.parseMoneyToMinorUnits("") == null)
+        assertTrue(FinanceCalculations.parseMoneyToMinorUnits("abc") == null)
+        assertTrue(FinanceCalculations.parseMoneyToMinorUnits("0") == null)
+        assertTrue(FinanceCalculations.parseMoneyToMinorUnits("-1.00") == null)
+        assertTrue(FinanceCalculations.parseMoneyToMinorUnits("0.004") == null)
+        assertTrue(FinanceCalculations.parseMoneyToMinorUnits("92233720368547758.08") == null)
+    }
+
 }

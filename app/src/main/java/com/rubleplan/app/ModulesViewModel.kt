@@ -16,8 +16,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.LocalDate
 
 class ModulesViewModel(
@@ -40,7 +38,7 @@ class ModulesViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun addBudget(category: String, amount: String) {
-        val minor = amount.toMinorUnits() ?: return
+        val minor = FinanceCalculations.parseMoneyToMinorUnits(amount) ?: return
         if (category.isBlank()) return
         viewModelScope.launch {
             budgetsDao.save(BudgetEntity(category = category.trim().take(40), monthKey = monthKey, limitMinor = minor))
@@ -48,7 +46,7 @@ class ModulesViewModel(
     }
 
     fun addRecurring(title: String, category: String, amount: String, frequency: String) {
-        val minor = amount.toMinorUnits() ?: return
+        val minor = FinanceCalculations.parseMoneyToMinorUnits(amount) ?: return
         if (title.isBlank() || category.isBlank()) return
         viewModelScope.launch {
             recurringDao.insert(
@@ -72,7 +70,7 @@ class ModulesViewModel(
     }
 
     fun contribute(goal: SavingsGoalEntity, amount: String) {
-        val requestedMinor = amount.toMinorUnits() ?: return
+        val requestedMinor = FinanceCalculations.parseMoneyToMinorUnits(amount) ?: return
         viewModelScope.launch {
             savingsDao.addContributionWithinTarget(goal.id, requestedMinor)
         }
@@ -136,8 +134,3 @@ class ModulesViewModel(
     }
 }
 
-private fun String.toMinorUnits(): Long? = trim().replace(',', '.').toBigDecimalOrNull()
-    ?.takeIf { it > BigDecimal.ZERO }
-    ?.movePointRight(2)
-    ?.setScale(0, RoundingMode.HALF_UP)
-    ?.let { runCatching { it.longValueExact() }.getOrNull() }
