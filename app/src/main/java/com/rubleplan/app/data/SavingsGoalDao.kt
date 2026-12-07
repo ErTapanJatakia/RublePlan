@@ -18,6 +18,9 @@ interface SavingsGoalDao {
     @Update
     suspend fun update(goal: SavingsGoalEntity)
 
+    @Query("UPDATE savings_goals SET savedMinor = CASE WHEN savedMinor + :amountMinor > targetMinor THEN targetMinor ELSE savedMinor + :amountMinor END WHERE id = :goalId AND savedMinor < targetMinor AND :amountMinor > 0")
+    suspend fun addContributionWithinTarget(goalId: Long, amountMinor: Long): Int
+
     @Delete
     suspend fun delete(goal: SavingsGoalEntity)
 }
