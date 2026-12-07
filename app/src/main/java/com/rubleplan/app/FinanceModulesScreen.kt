@@ -37,10 +37,10 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 @Composable
-fun FinanceModulesScreen(viewModel: ModulesViewModel) {
+fun FinanceModulesScreen(viewModel: ModulesViewModel, modifier: Modifier = Modifier) {
     var tab by remember { mutableIntStateOf(0) }
     var showDialog by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.planning), style = MaterialTheme.typography.headlineMedium)
         TabRow(selectedTabIndex = tab) {
             listOf(stringResource(R.string.budgets), stringResource(R.string.recurring), stringResource(R.string.savings)).forEachIndexed { index, label ->
