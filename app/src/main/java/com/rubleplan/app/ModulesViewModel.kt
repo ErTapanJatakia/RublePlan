@@ -9,6 +9,7 @@ import com.rubleplan.app.data.RecurringPaymentDao
 import com.rubleplan.app.data.RecurringPaymentEntity
 import com.rubleplan.app.data.SavingsGoalDao
 import com.rubleplan.app.data.SavingsGoalEntity
+import com.rubleplan.app.data.TransactionDao
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -19,9 +20,12 @@ import java.time.LocalDate
 class ModulesViewModel(
     private val budgetsDao: BudgetDao,
     private val recurringDao: RecurringPaymentDao,
-    private val savingsDao: SavingsGoalDao
+    private val savingsDao: SavingsGoalDao,
+    transactionDao: TransactionDao
 ) : ViewModel() {
     private val monthKey = LocalDate.now().toString().take(7)
+    val transactions = transactionDao.observeAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val budgets = budgetsDao.observeMonth(monthKey)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val recurring = recurringDao.observeAll()
@@ -75,7 +79,7 @@ class ModulesViewModel(
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    ModulesViewModel(database.budgetDao(), database.recurringPaymentDao(), database.savingsGoalDao()) as T
+                    ModulesViewModel(database.budgetDao(), database.recurringPaymentDao(), database.savingsGoalDao(), database.transactionDao()) as T
             }
     }
 }
