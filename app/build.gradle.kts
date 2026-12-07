@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -11,7 +13,7 @@ val releaseSigningReady = signingValues.values.all { !it.isNullOrBlank() }
 val releaseKeystore = layout.buildDirectory.file("signing/rubleplan-release.jks").get().asFile
 if (releaseSigningReady) {
     releaseKeystore.parentFile.mkdirs()
-    releaseKeystore.writeBytes(java.util.Base64.getDecoder().decode(signingValues.getValue("ANDROID_KEYSTORE_BASE64")!!))
+    releaseKeystore.writeBytes(Base64.getDecoder().decode(signingValues.getValue("ANDROID_KEYSTORE_BASE64")!!))
 }
 
 android {
