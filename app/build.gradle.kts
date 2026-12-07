@@ -31,9 +31,9 @@ android {
         create("release") {
             if (releaseSigningReady) {
                 storeFile = releaseKeystore
-                storePassword = signingValues.getValue("ANDROID_KEYSTORE_PASSWORD")
-                keyAlias = signingValues.getValue("ANDROID_KEY_ALIAS")
-                keyPassword = signingValues.getValue("ANDROID_KEY_PASSWORD")
+                storePassword = signingValues.getValue("ANDROID_KEYSTORE_PASSWORD")!!
+                keyAlias = signingValues.getValue("ANDROID_KEY_ALIAS")!!
+                keyPassword = signingValues.getValue("ANDROID_KEY_PASSWORD")!!
             }
         }
     }
