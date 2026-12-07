@@ -73,11 +73,8 @@ class ModulesViewModel(
 
     fun contribute(goal: SavingsGoalEntity, amount: String) {
         val requestedMinor = amount.toMinorUnits() ?: return
-        val remainingMinor = (goal.targetMinor - goal.savedMinor).coerceAtLeast(0L)
-        val contributionMinor = requestedMinor.coerceAtMost(remainingMinor)
-        if (contributionMinor <= 0L) return
         viewModelScope.launch {
-            savingsDao.update(goal.copy(savedMinor = goal.savedMinor + contributionMinor))
+            savingsDao.addContributionWithinTarget(goal.id, requestedMinor)
         }
     }
 
