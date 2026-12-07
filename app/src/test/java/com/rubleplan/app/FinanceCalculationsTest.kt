@@ -5,6 +5,7 @@ import com.rubleplan.app.data.SavingsGoalEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 class FinanceCalculationsTest {
     @Test fun budgetRemainingCanBeNegative() {
@@ -19,10 +20,14 @@ class FinanceCalculationsTest {
         assertEquals(40, FinanceCalculations.savingsProgress(SavingsGoalEntity(title="Trip", targetMinor=10000L, savedMinor=4000L)))
         assertEquals(100, FinanceCalculations.savingsProgress(SavingsGoalEntity(title="Trip", targetMinor=10000L, savedMinor=12000L)))
     }
-    @Test fun recurringScheduleAdvancesBySelectedCadence() {
-        assertEquals(107L, FinanceCalculations.nextDueEpochDay(100L, RecurringPaymentEntity.WEEKLY))
-        assertEquals(130L, FinanceCalculations.nextDueEpochDay(100L, RecurringPaymentEntity.MONTHLY))
-        assertEquals(465L, FinanceCalculations.nextDueEpochDay(100L, RecurringPaymentEntity.YEARLY))
-        assertTrue(FinanceCalculations.nextDueEpochDay(100L, "UNKNOWN") == null)
+    @Test fun recurringScheduleAdvancesByCalendarCadence() {
+        val january31 = LocalDate.of(2026, 1, 31).toEpochDay()
+        assertEquals(LocalDate.of(2026, 2, 7).toEpochDay(),
+            FinanceCalculations.nextDueEpochDay(january31, RecurringPaymentEntity.WEEKLY))
+        assertEquals(LocalDate.of(2026, 2, 28).toEpochDay(),
+            FinanceCalculations.nextDueEpochDay(january31, RecurringPaymentEntity.MONTHLY))
+        assertEquals(LocalDate.of(2027, 1, 31).toEpochDay(),
+            FinanceCalculations.nextDueEpochDay(january31, RecurringPaymentEntity.YEARLY))
+        assertTrue(FinanceCalculations.nextDueEpochDay(january31, "UNKNOWN") == null)
     }
 }
