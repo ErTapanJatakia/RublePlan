@@ -1,0 +1,255 @@
+package com.rubleplan.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.rubleplan.app.data.RublePlanDatabase
+import com.rubleplan.app.data.TransactionEntity
+import com.rubleplan.app.data.TransactionRepository
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.text.NumberFormat
+import java.util.Locale
+
+class MainActivity : ComponentActivity() {
+    private val financeViewModel: FinanceViewModel by viewModels {
+        FinanceViewModel.factory(RublePlanDatabase.getInstance(applicationContext))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            MaterialTheme(colorScheme = lightColorScheme()) {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    RublePlanScreen(financeViewModel)
+                }
+            }
+        }
+    }
+}
+
+class FinanceViewModel(private val repository: TransactionRepository) : ViewModel() {
+    val transactions = repository.observeTransactions()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun add(title: String, amount: String, type: String, category: String) {
+        val minor = amount.trim().replace(',', '.').toBigDecimalOrNull()
+            ?.takeIf { it > BigDecimal.ZERO }
+            ?.movePointRight(2)
+            ?.setScale(0, RoundingMode.HALF_UP)
+            ?.let { runCatching { it.longValueExact() }.getOrNull() }
+            ?: return
+        if (title.isBlank() || category.isBlank()) return
+        viewModelScope.launch {
+            repository.add(
+                TransactionEntity(
+                    title = title.trim().take(80),
+                    amountMinor = minor,
+                    type = type,
+                    category = category.trim().take(40),
+                    occurredAtEpochMillis = System.currentTimeMillis()
+                )
+            )
+        }
+    }
+
+    fun delete(transaction: TransactionEntity) {
+        viewModelScope.launch { repository.delete(transaction) }
+    }
+
+    companion object {
+        fun factory(database: RublePlanDatabase) = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return FinanceViewModel(TransactionRepository(database.transactionDao())) as T
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RublePlanScreen(financeViewModel: FinanceViewModel) {
+    val transactions by financeViewModel.transactions.collectAsStateWithLifecycle()
+    var showAdd by remember { mutableStateOf(false) }
+    val income = transactions.filter { it.type == TransactionEntity.INCOME }.sumOf { it.amountMinor }
+    val expenses = transactions.filter { it.type == TransactionEntity.EXPENSE }.sumOf { it.amountMinor }
+    val balance = income - expenses
+
+    Scaffold(
+        topBar = { TopAppBar(title = { Text("RublePlan  ₽") }) },
+        floatingActionButton = {
+            FloatingActionButton(onClick = { showAdd = true }) {
+                Icon(Icons.Default.Add, contentDescription = "Add transaction")
+            }
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            ) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Current balance", style = MaterialTheme.typography.titleMedium)
+                    Text(money(balance), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column {
+                            Text("Income")
+                            Text(money(income), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text("Expenses")
+                            Text(money(expenses), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+            Text("Recent transactions", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            if (transactions.isEmpty()) {
+                Text("No transactions yet. Tap + to add your first income or expense.")
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(transactions, key = { it.id }) { transaction ->
+                        TransactionRow(transaction, onDelete = { financeViewModel.delete(transaction) })
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAdd) {
+        AddTransactionDialog(
+            onDismiss = { showAdd = false },
+            onSave = { title, amount, type, category ->
+                financeViewModel.add(title, amount, type, category)
+                showAdd = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun TransactionRow(transaction: TransactionEntity, onDelete: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(transaction.title, fontWeight = FontWeight.SemiBold)
+                Text(transaction.category, style = MaterialTheme.typography.bodySmall)
+            }
+            Text(
+                (if (transaction.type == TransactionEntity.INCOME) "+" else "−") + money(transaction.amountMinor),
+                color = if (transaction.type == TransactionEntity.INCOME) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                fontWeight = FontWeight.Bold
+            )
+            TextButton(onClick = onDelete) {
+                Icon(Icons.Default.Delete, contentDescription = "Delete transaction")
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddTransactionDialog(
+    onDismiss: () -> Unit,
+    onSave: (String, String, String, String) -> Unit
+) {
+    var title by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("") }
+    var type by remember { mutableStateOf(TransactionEntity.EXPENSE) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("New transaction") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { type = TransactionEntity.EXPENSE }) {
+                        Text(if (type == TransactionEntity.EXPENSE) "✓ Expense" else "Expense")
+                    }
+                    OutlinedButton(onClick = { type = TransactionEntity.INCOME }) {
+                        Text(if (type == TransactionEntity.INCOME) "✓ Income" else "Income")
+                    }
+                }
+                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Description") }, singleLine = true)
+                OutlinedTextField(
+                    value = amount,
+                    onValueChange = { amount = it },
+                    label = { Text("Amount (₽)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true
+                )
+                OutlinedTextField(value = category, onValueChange = { category = it }, label = { Text("Category") }, singleLine = true)
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = title.isNotBlank() && category.isNotBlank() &&
+                    amount.replace(',', '.').toBigDecimalOrNull()?.let { it > BigDecimal.ZERO } == true,
+                onClick = { onSave(title, amount, type, category) }
+            ) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+private fun money(minor: Long): String {
+    val formatter = NumberFormat.getCurrencyInstance(Locale("ru", "RU"))
+    formatter.maximumFractionDigits = 2
+    formatter.minimumFractionDigits = 2
+    return formatter.format(BigDecimal.valueOf(minor, 2))
+}
