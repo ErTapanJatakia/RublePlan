@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rubleplan.app.data.RecurringPaymentEntity
 import com.rubleplan.app.data.TransactionEntity
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 
@@ -95,7 +96,14 @@ private fun RecurringItems(vm: ModulesViewModel) {
                 Row(Modifier.padding(14.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(item.title, style = MaterialTheme.typography.titleMedium)
-                        Text(item.category + " • " + item.frequency + " • " + item.amountMinor + " kopecks")
+                        Text(item.category + " • " + item.frequency + " • ₽" + String.format(Locale.ROOT, "%.2f", item.amountMinor / 100.0))
+                        val dueDate = LocalDate.ofEpochDay(item.nextDueEpochDay)
+                        val dueLabel = when {
+                            dueDate.isBefore(LocalDate.now()) -> "Overdue since "
+                            dueDate.isEqual(LocalDate.now()) -> "Due today • "
+                            else -> "Due "
+                        }
+                        Text(dueLabel + dueDate.toString(), color = if (dueDate.isBefore(LocalDate.now())) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Column {
                         TextButton(onClick = { vm.markRecurringPaid(item) }) { Text("Mark paid") }
@@ -110,21 +118,61 @@ private fun RecurringItems(vm: ModulesViewModel) {
 @Composable
 private fun SavingsItems(vm: ModulesViewModel) {
     val goals by vm.savings.collectAsStateWithLifecycle()
+    var selectedGoal by remember { mutableStateOf<com.rubleplan.app.data.SavingsGoalEntity?>(null) }
     if (goals.isEmpty()) Text("No savings goals yet.")
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(goals, key = { it.id }) { goal ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(goal.title, style = MaterialTheme.typography.titleMedium)
-                    Text(goal.savedMinor.toString() + " / " + goal.targetMinor.toString() + " kopecks")
+                    Text("₽" + String.format(Locale.ROOT, "%.2f", goal.savedMinor / 100.0) +
+                        " / ₽" + String.format(Locale.ROOT, "%.2f", goal.targetMinor / 100.0))
                     val progress = if (goal.targetMinor > 0) (goal.savedMinor.toFloat() / goal.targetMinor).coerceIn(0f, 1f) else 0f
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-                    TextButton(onClick = { vm.contribute(goal, "100") }) { Text("Add ₽100") }
+                    Text(if (goal.savedMinor >= goal.targetMinor) "Goal reached" else
+                        "Remaining: ₽" + String.format(Locale.ROOT, "%.2f", (goal.targetMinor - goal.savedMinor).coerceAtLeast(0) / 100.0))
+                    TextButton(onClick = { selectedGoal = goal }, enabled = goal.savedMinor < goal.targetMinor) {
+                        Text("Add contribution")
+                    }
                     TextButton(onClick = { vm.deleteSavings(goal) }) { Text("Delete") }
                 }
             }
         }
     }
+    selectedGoal?.let { goal ->
+        ContributionDialog(goal, close = { selectedGoal = null }) { amount ->
+            vm.contribute(goal, amount)
+            selectedGoal = null
+        }
+    }
+}
+
+@Composable
+private fun ContributionDialog(
+    goal: com.rubleplan.app.data.SavingsGoalEntity,
+    close: () -> Unit,
+    save: (String) -> Unit
+) {
+    var amount by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text("Add to " + goal.title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Remaining: ₽" + String.format(Locale.ROOT, "%.2f", (goal.targetMinor - goal.savedMinor).coerceAtLeast(0) / 100.0))
+                OutlinedTextField(
+                    value = amount,
+                    onValueChange = { amount = it },
+                    label = { Text("Contribution (₽)") },
+                    singleLine = true
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = { save(amount) }, enabled = validMoney(amount)) { Text("Add") }
+        },
+        dismissButton = { TextButton(onClick = close) { Text("Cancel") } }
+    )
 }
 
 @Composable
