@@ -83,26 +83,17 @@ class ModulesViewModel(
                 if (dueKey in processedRecurringDueKeys) return@withLock
                 processedRecurringDueKeys += dueKey
                 try {
+                    if (!item.isActive) return@withLock
                     val due = LocalDate.ofEpochDay(item.nextDueEpochDay)
-                    val today = LocalDate.now()
-                    var next = when (item.frequency) {
-                        RecurringPaymentEntity.WEEKLY -> due.plusWeeks(1)
-                        RecurringPaymentEntity.MONTHLY -> due.plusMonths(1)
-                        RecurringPaymentEntity.YEARLY -> due.plusYears(1)
-                        else -> due
-                    }
-                    while (!next.isAfter(today)) {
-                        next = when (item.frequency) {
-                            RecurringPaymentEntity.WEEKLY -> next.plusWeeks(1)
-                            RecurringPaymentEntity.MONTHLY -> next.plusMonths(1)
-                            RecurringPaymentEntity.YEARLY -> next.plusYears(1)
-                            else -> break
-                        }
-                    }
+                    val nextDueEpochDay = FinanceCalculations.nextFutureDueEpochDay(
+                        currentDueEpochDay = item.nextDueEpochDay,
+                        frequency = item.frequency,
+                        todayEpochDay = LocalDate.now().toEpochDay()
+                    ) ?: return@withLock
                     recurringDao.postPaymentOnce(
                         paymentId = item.id,
                         expectedDueEpochDay = item.nextDueEpochDay,
-                        nextDueEpochDay = next.toEpochDay(),
+                        nextDueEpochDay = nextDueEpochDay,
                         transaction = TransactionEntity(
                             title = item.title,
                             amountMinor = item.amountMinor,

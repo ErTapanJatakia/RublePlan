@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -21,6 +22,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rubleplan.app.data.RecurringPaymentEntity
@@ -115,7 +117,10 @@ private fun RecurringItems(vm: ModulesViewModel) {
                         }, color = if (dueDate.isBefore(LocalDate.now())) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Column {
-                        TextButton(onClick = { vm.markRecurringPaid(item) }) { Text(stringResource(R.string.mark_paid)) }
+                        TextButton(
+                            onClick = { vm.markRecurringPaid(item) },
+                            enabled = item.isActive && FinanceCalculations.nextDueEpochDay(item.nextDueEpochDay, item.frequency) != null
+                        ) { Text(stringResource(R.string.mark_paid)) }
                         TextButton(onClick = { vm.deleteRecurring(item) }) { Text(stringResource(R.string.delete)) }
                     }
                 }
@@ -172,6 +177,7 @@ private fun ContributionDialog(
                     value = amount,
                     onValueChange = { amount = it },
                     label = { Text(stringResource(R.string.contribution_rub)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true
                 )
             }
@@ -188,7 +194,7 @@ private fun BudgetEntryDialog(close: () -> Unit, save: (String, String) -> Unit)
     var category by remember { mutableStateOf("") }; var amount by remember { mutableStateOf("") }
     EntryDialog(stringResource(R.string.monthly_budget), close, { save(category, amount) }, category.isNotBlank() && validMoney(amount)) {
         OutlinedTextField(category, { category = it }, label = { Text(stringResource(R.string.category)) })
-        OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.monthly_limit_rub)) })
+        OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.monthly_limit_rub)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
     }
 }
 
@@ -199,7 +205,7 @@ private fun RecurringEntryDialog(close: () -> Unit, save: (String, String, Strin
     EntryDialog(stringResource(R.string.recurring_payment), close, { save(title, category, amount, frequency) }, title.isNotBlank() && category.isNotBlank() && validMoney(amount)) {
         OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.payment_name)) })
         OutlinedTextField(category, { category = it }, label = { Text(stringResource(R.string.category_label)) })
-        OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.amount_rub)) })
+        OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.amount_rub)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf(
                 RecurringPaymentEntity.WEEKLY to stringResource(R.string.frequency_weekly),
@@ -219,7 +225,7 @@ private fun SavingsEntryDialog(close: () -> Unit, save: (String, String) -> Unit
     var title by remember { mutableStateOf("") }; var amount by remember { mutableStateOf("") }
     EntryDialog(stringResource(R.string.savings_goal), close, { save(title, amount) }, title.isNotBlank() && validMoney(amount)) {
         OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.goal_name)) })
-        OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.target_rub)) })
+        OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.target_rub)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
     }
 }
 
@@ -232,7 +238,7 @@ private fun EntryDialog(title: String, close: () -> Unit, save: () -> Unit, enab
 }
 
 private fun validMoney(value: String): Boolean =
-    value.trim().replace(',', '.').toBigDecimalOrNull()?.let { it > java.math.BigDecimal.ZERO } == true
+    FinanceCalculations.parseMoneyToMinorUnits(value) != null
 
 private fun formatRub(minor: Long): String =
     java.text.NumberFormat.getCurrencyInstance(Locale.getDefault()).apply {

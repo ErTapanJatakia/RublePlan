@@ -43,4 +43,12 @@ object FinanceCalculations {
             else -> null
         }
     }
+
+    fun nextFutureDueEpochDay(currentDueEpochDay: Long, frequency: String, todayEpochDay: Long): Long? {
+        var nextDue = nextDueEpochDay(currentDueEpochDay, frequency) ?: return null
+        while (nextDue <= todayEpochDay) {
+            nextDue = nextDueEpochDay(nextDue, frequency) ?: return null
+        }
+        return nextDue
+    }
 }

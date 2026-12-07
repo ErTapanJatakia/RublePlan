@@ -57,6 +57,18 @@ class FinanceCalculationsTest {
             FinanceCalculations.nextDueEpochDay(december31, RecurringPaymentEntity.MONTHLY))
     }
 
+    @Test fun recurringPaymentAdvancementAlwaysMovesBeyondToday() {
+        val overdueMonthlyDue = LocalDate.of(2026, 1, 31).toEpochDay()
+        val today = LocalDate.of(2026, 4, 15).toEpochDay()
+        assertEquals(LocalDate.of(2026, 4, 30).toEpochDay(),
+            FinanceCalculations.nextFutureDueEpochDay(overdueMonthlyDue, RecurringPaymentEntity.MONTHLY, today))
+        assertEquals(LocalDate.of(2026, 4, 22).toEpochDay(),
+            FinanceCalculations.nextFutureDueEpochDay(
+                LocalDate.of(2026, 4, 1).toEpochDay(), RecurringPaymentEntity.WEEKLY, today
+            ))
+        assertTrue(FinanceCalculations.nextFutureDueEpochDay(overdueMonthlyDue, "UNKNOWN", today) == null)
+    }
+
     @Test fun moneyParserHandlesDecimalSeparatorsAndRounding() {
         assertEquals(1234L, FinanceCalculations.parseMoneyToMinorUnits("12.34"))
         assertEquals(125L, FinanceCalculations.parseMoneyToMinorUnits("1,25"))
