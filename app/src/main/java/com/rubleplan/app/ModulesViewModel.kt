@@ -10,9 +10,12 @@ import com.rubleplan.app.data.RecurringPaymentEntity
 import com.rubleplan.app.data.SavingsGoalDao
 import com.rubleplan.app.data.SavingsGoalEntity
 import com.rubleplan.app.data.TransactionDao
+import com.rubleplan.app.data.TransactionEntity
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -24,6 +27,9 @@ class ModulesViewModel(
     private val transactionDao: TransactionDao
 ) : ViewModel() {
     private val monthKey = LocalDate.now().toString().take(7)
+    private val recurringPaymentMutex = Mutex()
+    private val processedRecurringDueKeys = mutableSetOf<String>()
+
     val transactions = transactionDao.observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val budgets = budgetsDao.observeMonth(monthKey)
@@ -66,29 +72,54 @@ class ModulesViewModel(
     }
 
     fun contribute(goal: SavingsGoalEntity, amount: String) {
-        val minor = amount.toMinorUnits() ?: return
-        viewModelScope.launch { savingsDao.update(goal.copy(savedMinor = goal.savedMinor + minor)) }
+        val requestedMinor = amount.toMinorUnits() ?: return
+        val remainingMinor = (goal.targetMinor - goal.savedMinor).coerceAtLeast(0L)
+        val contributionMinor = requestedMinor.coerceAtMost(remainingMinor)
+        if (contributionMinor <= 0L) return
+        viewModelScope.launch {
+            savingsDao.update(goal.copy(savedMinor = goal.savedMinor + contributionMinor))
+        }
     }
 
     fun markRecurringPaid(item: RecurringPaymentEntity) {
-        val due = java.time.LocalDate.ofEpochDay(item.nextDueEpochDay)
-        val next = when (item.frequency) {
-            RecurringPaymentEntity.WEEKLY -> due.plusWeeks(1)
-            RecurringPaymentEntity.MONTHLY -> due.plusMonths(1)
-            RecurringPaymentEntity.YEARLY -> due.plusYears(1)
-            else -> due
-        }
         viewModelScope.launch {
-            transactionDao.insert(
-                com.rubleplan.app.data.TransactionEntity(
-                    title = item.title,
-                    amountMinor = item.amountMinor,
-                    type = com.rubleplan.app.data.TransactionEntity.EXPENSE,
-                    category = item.category,
-                    occurredAtEpochMillis = System.currentTimeMillis()
-                )
-            )
-            recurringDao.update(item.copy(nextDueEpochDay = next.toEpochDay()))
+            recurringPaymentMutex.withLock {
+                val dueKey = "${item.id}:${item.nextDueEpochDay}"
+                if (dueKey in processedRecurringDueKeys) return@withLock
+                processedRecurringDueKeys += dueKey
+                try {
+                    val due = LocalDate.ofEpochDay(item.nextDueEpochDay)
+                    val today = LocalDate.now()
+                    var next = when (item.frequency) {
+                        RecurringPaymentEntity.WEEKLY -> due.plusWeeks(1)
+                        RecurringPaymentEntity.MONTHLY -> due.plusMonths(1)
+                        RecurringPaymentEntity.YEARLY -> due.plusYears(1)
+                        else -> due
+                    }
+                    while (!next.isAfter(today)) {
+                        next = when (item.frequency) {
+                            RecurringPaymentEntity.WEEKLY -> next.plusWeeks(1)
+                            RecurringPaymentEntity.MONTHLY -> next.plusMonths(1)
+                            RecurringPaymentEntity.YEARLY -> next.plusYears(1)
+                            else -> break
+                        }
+                    }
+                    transactionDao.insert(
+                        TransactionEntity(
+                            title = item.title,
+                            amountMinor = item.amountMinor,
+                            type = TransactionEntity.EXPENSE,
+                            category = item.category,
+                            note = "Recurring payment #${item.id}; due ${due}",
+                            occurredAtEpochMillis = System.currentTimeMillis()
+                        )
+                    )
+                    recurringDao.update(item.copy(nextDueEpochDay = next.toEpochDay()))
+                } catch (error: Throwable) {
+                    processedRecurringDueKeys.remove(dueKey)
+                    throw error
+                }
+            }
         }
     }
 
