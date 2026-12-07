@@ -62,7 +62,7 @@ class ModulesViewModel(
     }
 
     fun addSavingsGoal(title: String, target: String) {
-        val minor = target.toMinorUnits() ?: return
+        val minor = FinanceCalculations.parseMoneyToMinorUnits(target) ?: return
         if (title.isBlank()) return
         viewModelScope.launch {
             savingsDao.insert(SavingsGoalEntity(title = title.trim().take(80), targetMinor = minor))

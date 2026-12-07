@@ -280,7 +280,7 @@ private fun AddTransactionDialog(
         confirmButton = {
             Button(
                 enabled = title.isNotBlank() && category.isNotBlank() &&
-                    amount.replace(',', '.').toBigDecimalOrNull()?.let { it > BigDecimal.ZERO } == true,
+                    FinanceCalculations.parseMoneyToMinorUnits(amount) != null,
                 onClick = { onSave(title, amount, type, category) }
             ) { Text(stringResource(R.string.save)) }
         },
