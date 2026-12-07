@@ -43,6 +43,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -122,6 +125,7 @@ class FinanceViewModel(private val repository: TransactionRepository) : ViewMode
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel: ModulesViewModel) {
+    val context = LocalContext.current
     val transactions by financeViewModel.transactions.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
     var showPlanning by remember { mutableStateOf(false) }
@@ -162,7 +166,7 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TextButton(onClick = { selectedMonth = selectedMonth.minusMonths(1) }) { Text("‹") }
+                        TextButton(onClick = { selectedMonth = selectedMonth.minusMonths(1) }, modifier = Modifier.semantics { contentDescription = context.getString(R.string.previous_month) }) { Text("‹") }
                         Text(
                             selectedMonth.format(java.time.format.DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())),
                             style = MaterialTheme.typography.titleMedium,
@@ -170,7 +174,8 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel
                         )
                         TextButton(
                             onClick = { selectedMonth = selectedMonth.plusMonths(1) },
-                            enabled = selectedMonth < YearMonth.now()
+                            enabled = selectedMonth < YearMonth.now(),
+                            modifier = Modifier.semantics { contentDescription = context.getString(R.string.next_month) }
                         ) { Text("›") }
                     }
                     Card(
