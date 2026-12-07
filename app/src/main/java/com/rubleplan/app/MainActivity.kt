@@ -5,11 +5,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -141,63 +144,73 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel
             }
         }
     ) { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+        Box(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentAlignment = Alignment.TopCenter
         ) {
-            OutlinedButton(onClick = { showPlanning = !showPlanning }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(if (showPlanning) R.string.hide_planning else R.string.show_planning))
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier.fillMaxSize().widthIn(max = 840.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                TextButton(onClick = { selectedMonth = selectedMonth.minusMonths(1) }) { Text("‹") }
-                Text(
-                    selectedMonth.format(java.time.format.DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                TextButton(
-                    onClick = { selectedMonth = selectedMonth.plusMonths(1) },
-                    enabled = selectedMonth < YearMonth.now()
-                ) { Text("›") }
-            }
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-            ) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.current_balance), style = MaterialTheme.typography.titleMedium)
-                    Text(money(balance), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column {
-                            Text(stringResource(R.string.income))
-                            Text(money(income), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                OutlinedButton(onClick = { showPlanning = !showPlanning }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(if (showPlanning) R.string.hide_planning else R.string.show_planning))
+                }
+                if (showPlanning) {
+                    FinanceModulesScreen(modulesViewModel)
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(onClick = { selectedMonth = selectedMonth.minusMonths(1) }) { Text("‹") }
+                        Text(
+                            selectedMonth.format(java.time.format.DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        TextButton(
+                            onClick = { selectedMonth = selectedMonth.plusMonths(1) },
+                            enabled = selectedMonth < YearMonth.now()
+                        ) { Text("›") }
+                    }
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                    ) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.current_balance), style = MaterialTheme.typography.titleMedium)
+                            Text(money(balance), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column {
+                                    Text(stringResource(R.string.income))
+                                    Text(money(income), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(stringResource(R.string.expenses))
+                                    Text(money(expenses), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
                         }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(stringResource(R.string.expenses))
-                            Text(money(expenses), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
+                    }
+                    Text(stringResource(R.string.recent_transactions), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    if (visibleTransactions.isEmpty()) {
+                        Text(stringResource(if (transactions.isEmpty()) R.string.no_transactions else R.string.no_month_transactions))
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(visibleTransactions, key = { it.id }) { transaction ->
+                                TransactionRow(transaction, onDelete = { financeViewModel.delete(transaction) })
+                            }
                         }
                     }
                 }
             }
-            Text(stringResource(R.string.recent_transactions), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            if (visibleTransactions.isEmpty()) {
-                Text(stringResource(if (transactions.isEmpty()) R.string.no_transactions else R.string.no_month_transactions))
-            } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(visibleTransactions, key = { it.id }) { transaction ->
-                        TransactionRow(transaction, onDelete = { financeViewModel.delete(transaction) })
-                    }
-                }
-            }
-            if (showPlanning) FinanceModulesScreen(modulesViewModel)
         }
     }
-
     if (showAdd) {
         AddTransactionDialog(
             onDismiss = { showAdd = false },
