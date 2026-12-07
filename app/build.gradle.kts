@@ -5,6 +5,15 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+val signingValues = listOf("ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD")
+    .associateWith { System.getenv(it) }
+val releaseSigningReady = signingValues.values.all { !it.isNullOrBlank() }
+val releaseKeystore = layout.buildDirectory.file("signing/rubleplan-release.jks").get().asFile
+if (releaseSigningReady) {
+    releaseKeystore.parentFile.mkdirs()
+    releaseKeystore.writeBytes(java.util.Base64.getDecoder().decode(signingValues.getValue("ANDROID_KEYSTORE_BASE64")!!))
+}
+
 android {
     namespace = "com.rubleplan.app"
     compileSdk = 35
@@ -15,6 +24,21 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    signingConfigs {
+        create("release") {
+            if (releaseSigningReady) {
+                storeFile = releaseKeystore
+                storePassword = signingValues.getValue("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = signingValues.getValue("ANDROID_KEY_ALIAS")
+                keyPassword = signingValues.getValue("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            if (releaseSigningReady) signingConfig = signingConfigs.getByName("release")
+        }
     }
     buildFeatures { compose = true }
     compileOptions {
