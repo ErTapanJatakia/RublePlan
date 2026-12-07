@@ -193,7 +193,17 @@ private fun RecurringEntryDialog(close: () -> Unit, save: (String, String, Strin
         OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.payment_name)) })
         OutlinedTextField(category, { category = it }, label = { Text("Category") })
         OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.amount_rub)) })
-        Row { listOf(RecurringPaymentEntity.WEEKLY, RecurringPaymentEntity.MONTHLY, RecurringPaymentEntity.YEARLY).forEach { TextButton(onClick = { frequency = it }) { Text(if (frequency == it) "✓ " + it else it) } } }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf(
+                RecurringPaymentEntity.WEEKLY to stringResource(R.string.frequency_weekly),
+                RecurringPaymentEntity.MONTHLY to stringResource(R.string.frequency_monthly),
+                RecurringPaymentEntity.YEARLY to stringResource(R.string.frequency_yearly)
+            ).forEach { (value, label) ->
+                TextButton(onClick = { frequency = value }) {
+                    Text(if (frequency == value) "✓ $label" else label)
+                }
+            }
+        }
     }
 }
 
