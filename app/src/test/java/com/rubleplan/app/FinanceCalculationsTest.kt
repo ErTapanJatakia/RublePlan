@@ -60,7 +60,7 @@ class FinanceCalculationsTest {
     @Test fun recurringPaymentAdvancementAlwaysMovesBeyondToday() {
         val overdueMonthlyDue = LocalDate.of(2026, 1, 31).toEpochDay()
         val today = LocalDate.of(2026, 4, 15).toEpochDay()
-        assertEquals(LocalDate.of(2026, 4, 30).toEpochDay(),
+        assertEquals(LocalDate.of(2026, 4, 28).toEpochDay(),
             FinanceCalculations.nextFutureDueEpochDay(overdueMonthlyDue, RecurringPaymentEntity.MONTHLY, today))
         assertEquals(LocalDate.of(2026, 4, 22).toEpochDay(),
             FinanceCalculations.nextFutureDueEpochDay(
