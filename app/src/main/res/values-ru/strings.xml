@@ -13,6 +13,8 @@
     <string name="no_transactions">Операций пока нет. Нажмите +, чтобы добавить доход или расход.</string>
     <string name="no_month_transactions">За этот месяц операций нет. Нажмите +, чтобы добавить доход или расход.</string>
     <string name="delete_transaction">Удалить операцию</string>
+    <string name="delete_transaction_title">Удалить эту операцию?</string>
+    <string name="delete_transaction_confirmation">Операция «%1$s» будет безвозвратно удалена с этого устройства.</string>
     <string name="new_transaction">Новая операция</string>
     <string name="expense">Расход</string>
     <string name="income_type">Доход</string>
