@@ -57,6 +57,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
 import java.util.Locale
+import java.time.YearMonth
 
 class MainActivity : ComponentActivity() {
     private val modulesViewModel: ModulesViewModel by viewModels { ModulesViewModel.factory(RublePlanDatabase.getInstance(applicationContext)) }
@@ -121,8 +122,14 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel
     val transactions by financeViewModel.transactions.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
     var showPlanning by remember { mutableStateOf(false) }
-    val income = transactions.filter { it.type == TransactionEntity.INCOME }.sumOf { it.amountMinor }
-    val expenses = transactions.filter { it.type == TransactionEntity.EXPENSE }.sumOf { it.amountMinor }
+    var selectedMonth by remember { mutableStateOf(YearMonth.now()) }
+    val visibleTransactions = transactions.filter { transaction ->
+        val transactionMonth = java.time.Instant.ofEpochMilli(transaction.occurredAtEpochMillis)
+            .atZone(java.time.ZoneId.systemDefault()).toLocalDate().let { YearMonth.from(it) }
+        transactionMonth == selectedMonth
+    }
+    val income = visibleTransactions.filter { it.type == TransactionEntity.INCOME }.sumOf { it.amountMinor }
+    val expenses = visibleTransactions.filter { it.type == TransactionEntity.EXPENSE }.sumOf { it.amountMinor }
     val balance = income - expenses
 
     Scaffold(
@@ -139,6 +146,22 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel
         ) {
             OutlinedButton(onClick = { showPlanning = !showPlanning }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (showPlanning) "Hide planning modules" else "Budgets • Recurring payments • Savings")
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = { selectedMonth = selectedMonth.minusMonths(1) }) { Text("‹") }
+                Text(
+                    selectedMonth.format(java.time.format.DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                TextButton(
+                    onClick = { selectedMonth = selectedMonth.plusMonths(1) },
+                    enabled = selectedMonth < YearMonth.now()
+                ) { Text("›") }
             }
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -165,7 +188,7 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel
                 Text("No transactions yet. Tap + to add your first income or expense.")
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(transactions, key = { it.id }) { transaction ->
+                    items(visibleTransactions, key = { it.id }) { transaction ->
                         TransactionRow(transaction, onDelete = { financeViewModel.delete(transaction) })
                     }
                 }
