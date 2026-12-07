@@ -44,6 +44,7 @@
     <string name="frequency_weekly">Еженедельно</string>
     <string name="frequency_monthly">Ежемесячно</string>
     <string name="frequency_yearly">Ежегодно</string>
+    <string name="frequency_unknown">Неизвестный график</string>
     <string name="savings_goal">Цель накопления</string>
     <string name="goal_name">Название цели</string>
     <string name="target_rub">Целевая сумма (₽)</string>
