@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -136,7 +137,7 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel
         topBar = { TopAppBar(title = { Text("RublePlan  ₽") }) },
         floatingActionButton = {
             FloatingActionButton(onClick = { showAdd = true }) {
-                Icon(Icons.Default.Add, contentDescription = "Add transaction")
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_transaction))
             }
         }
     ) { padding ->
@@ -145,7 +146,7 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             OutlinedButton(onClick = { showPlanning = !showPlanning }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (showPlanning) "Hide planning modules" else "Budgets • Recurring payments • Savings")
+                Text(stringResource(if (showPlanning) R.string.hide_planning else R.string.show_planning))
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -169,21 +170,21 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
             ) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Current balance", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.current_balance), style = MaterialTheme.typography.titleMedium)
                     Text(money(balance), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column {
-                            Text("Income")
+                            Text(stringResource(R.string.income))
                             Text(money(income), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text("Expenses")
+                            Text(stringResource(R.string.expenses))
                             Text(money(expenses), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
             }
-            Text("Recent transactions", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.recent_transactions), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             if (visibleTransactions.isEmpty()) {
                 Text(stringResource(if (transactions.isEmpty()) R.string.no_transactions else R.string.no_month_transactions))
             } else {
@@ -225,7 +226,7 @@ private fun TransactionRow(transaction: TransactionEntity, onDelete: () -> Unit)
                 fontWeight = FontWeight.Bold
             )
             TextButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = "Delete transaction")
+                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete_transaction))
             }
         }
     }
@@ -243,26 +244,26 @@ private fun AddTransactionDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New transaction") },
+        title = { Text(stringResource(R.string.new_transaction)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { type = TransactionEntity.EXPENSE }) {
-                        Text(if (type == TransactionEntity.EXPENSE) "✓ Expense" else "Expense")
+                        Text(if (type == TransactionEntity.EXPENSE) "✓ " + stringResource(R.string.expense) else stringResource(R.string.expense))
                     }
                     OutlinedButton(onClick = { type = TransactionEntity.INCOME }) {
-                        Text(if (type == TransactionEntity.INCOME) "✓ Income" else "Income")
+                        Text(if (type == TransactionEntity.INCOME) "✓ " + stringResource(R.string.income_type) else stringResource(R.string.income_type))
                     }
                 }
-                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Description") }, singleLine = true)
+                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text(stringResource(R.string.description)) }, singleLine = true)
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { amount = it },
-                    label = { Text("Amount (₽)") },
+                    label = { Text(stringResource(R.string.amount_rub)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true
                 )
-                OutlinedTextField(value = category, onValueChange = { category = it }, label = { Text("Category") }, singleLine = true)
+                OutlinedTextField(value = category, onValueChange = { category = it }, label = { Text(stringResource(R.string.category)) }, singleLine = true)
             }
         },
         confirmButton = {
@@ -270,14 +271,14 @@ private fun AddTransactionDialog(
                 enabled = title.isNotBlank() && category.isNotBlank() &&
                     amount.replace(',', '.').toBigDecimalOrNull()?.let { it > BigDecimal.ZERO } == true,
                 onClick = { onSave(title, amount, type, category) }
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
 }
 
 private fun money(minor: Long): String {
-    val formatter = NumberFormat.getCurrencyInstance(Locale("ru", "RU"))
+    val formatter = NumberFormat.getCurrencyInstance(Locale.getDefault()).apply { currency = java.util.Currency.getInstance("RUB") }
     formatter.maximumFractionDigits = 2
     formatter.minimumFractionDigits = 2
     return formatter.format(BigDecimal.valueOf(minor, 2))
