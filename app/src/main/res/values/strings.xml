@@ -44,6 +44,7 @@
     <string name="frequency_weekly">Weekly</string>
     <string name="frequency_monthly">Monthly</string>
     <string name="frequency_yearly">Yearly</string>
+    <string name="frequency_unknown">Unknown schedule</string>
     <string name="savings_goal">Savings goal</string>
     <string name="goal_name">Goal name</string>
     <string name="target_rub">Target (₽)</string>
