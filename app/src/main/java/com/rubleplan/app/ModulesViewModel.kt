@@ -104,8 +104,11 @@ class ModulesViewModel(
                             else -> break
                         }
                     }
-                    transactionDao.insert(
-                        TransactionEntity(
+                    recurringDao.postPaymentOnce(
+                        paymentId = item.id,
+                        expectedDueEpochDay = item.nextDueEpochDay,
+                        nextDueEpochDay = next.toEpochDay(),
+                        transaction = TransactionEntity(
                             title = item.title,
                             amountMinor = item.amountMinor,
                             type = TransactionEntity.EXPENSE,
@@ -114,7 +117,6 @@ class ModulesViewModel(
                             occurredAtEpochMillis = System.currentTimeMillis()
                         )
                     )
-                    recurringDao.update(item.copy(nextDueEpochDay = next.toEpochDay()))
                 } catch (error: Throwable) {
                     processedRecurringDueKeys.remove(dueKey)
                     throw error
