@@ -27,7 +27,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.rubleplan.app.data.BudgetEntity
 import com.rubleplan.app.data.RecurringPaymentEntity
 import com.rubleplan.app.data.TransactionEntity
 import java.time.Instant
@@ -96,11 +95,12 @@ private fun BudgetItems(vm: ModulesViewModel) {
                             stringResource(R.string.total_remaining, formatRub(totalRemaining)),
                             color = if (totalRemaining < 0L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                         )
+                        val totalUsage = FinanceCalculations.budgetUsagePercent(totalLimit, totalSpent)
+                        val usageDescription = stringResource(R.string.budget_usage_accessibility, totalUsage)
                         LinearProgressIndicator(
-                            progress = { FinanceCalculations.budgetUsagePercent(totalLimit, totalSpent) / 100f },
+                            progress = { totalUsage / 100f },
                             modifier = Modifier.fillMaxWidth().semantics {
-                                contentDescription = stringResource(R.string.budget_usage_accessibility,
-                                    FinanceCalculations.budgetUsagePercent(totalLimit, totalSpent))
+                                contentDescription = usageDescription
                             }
                         )
                     }
