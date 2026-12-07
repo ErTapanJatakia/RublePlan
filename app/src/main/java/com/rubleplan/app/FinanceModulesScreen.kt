@@ -28,6 +28,8 @@ import com.rubleplan.app.data.TransactionEntity
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 
 @Composable
@@ -99,12 +101,7 @@ private fun RecurringItems(vm: ModulesViewModel) {
                         Text(item.title, style = MaterialTheme.typography.titleMedium)
                         Text(item.category + " • " + item.frequency + " • ₽" + String.format(Locale.ROOT, "%.2f", item.amountMinor / 100.0))
                         val dueDate = LocalDate.ofEpochDay(item.nextDueEpochDay)
-                        val dueLabel = when {
-                            dueDate.isBefore(LocalDate.now()) -> "Overdue since "
-                            dueDate.isEqual(LocalDate.now()) -> "Due today • "
-                            else -> "Due "
-                        }
-                        Text(when { dueDate.isBefore(LocalDate.now()) -> stringResource(R.string.due_overdue, dueDate.toString()); dueDate.isEqual(LocalDate.now()) -> stringResource(R.string.due_today, dueDate.toString()); else -> stringResource(R.string.due_date, dueDate.toString()) }, color = if (dueDate.isBefore(LocalDate.now())) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(when { dueDate.isBefore(LocalDate.now()) -> stringResource(R.string.due_overdue, dueDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault()))); dueDate.isEqual(LocalDate.now()) -> stringResource(R.string.due_today, dueDate.toString()); else -> stringResource(R.string.due_date, dueDate.toString()) }, color = if (dueDate.isBefore(LocalDate.now())) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Column {
                         TextButton(onClick = { vm.markRecurringPaid(item) }) { Text(stringResource(R.string.mark_paid)) }
@@ -131,9 +128,9 @@ private fun SavingsItems(vm: ModulesViewModel) {
                     val progress = if (goal.targetMinor > 0) (goal.savedMinor.toFloat() / goal.targetMinor).coerceIn(0f, 1f) else 0f
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                     Text(if (goal.savedMinor >= goal.targetMinor) stringResource(R.string.goal_reached) else
-                        "Remaining: ₽" + String.format(Locale.ROOT, "%.2f", (goal.targetMinor - goal.savedMinor).coerceAtLeast(0) / 100.0))
+                        stringResource(R.string.remaining_amount_rub, String.format(Locale.ROOT, "%.2f", (goal.targetMinor - goal.savedMinor).coerceAtLeast(0) / 100.0)))
                     TextButton(onClick = { selectedGoal = goal }, enabled = goal.savedMinor < goal.targetMinor) {
-                        Text("Add contribution")
+                        Text(stringResource(R.string.add_contribution))
                     }
                     TextButton(onClick = { vm.deleteSavings(goal) }) { Text(stringResource(R.string.delete)) }
                 }
@@ -191,7 +188,7 @@ private fun RecurringEntryDialog(close: () -> Unit, save: (String, String, Strin
     var amount by remember { mutableStateOf("") }; var frequency by remember { mutableStateOf(RecurringPaymentEntity.MONTHLY) }
     EntryDialog(stringResource(R.string.recurring_payment), close, { save(title, category, amount, frequency) }, title.isNotBlank() && category.isNotBlank() && validMoney(amount)) {
         OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.payment_name)) })
-        OutlinedTextField(category, { category = it }, label = { Text("Category") })
+        OutlinedTextField(category, { category = it }, label = { Text(stringResource(R.string.category_label)) })
         OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.amount_rub)) })
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf(
@@ -221,7 +218,7 @@ private fun EntryDialog(title: String, close: () -> Unit, save: () -> Unit, enab
     AlertDialog(onDismissRequest = close, title = { Text(title) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { fields() } },
         confirmButton = { Button(onClick = save, enabled = enabled) { Text(stringResource(R.string.save)) } },
-        dismissButton = { TextButton(onClick = close) { Text("Cancel") } })
+        dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.cancel)) } })
 }
 
 private fun validMoney(value: String): Boolean =
