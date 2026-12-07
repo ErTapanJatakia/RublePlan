@@ -23,6 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rubleplan.app.data.RecurringPaymentEntity
+import com.rubleplan.app.data.TransactionEntity
+import java.time.Instant
+import java.time.ZoneId
+import java.util.Locale
 
 @Composable
 fun FinanceModulesScreen(viewModel: ModulesViewModel) {
@@ -54,6 +58,7 @@ fun FinanceModulesScreen(viewModel: ModulesViewModel) {
 @Composable
 private fun BudgetItems(vm: ModulesViewModel) {
     val items by vm.budgets.collectAsStateWithLifecycle()
+    val transactions by vm.transactions.collectAsStateWithLifecycle()
     if (items.isEmpty()) Text("No monthly budgets yet.")
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(items, key = { it.id }) { item ->
@@ -61,7 +66,17 @@ private fun BudgetItems(vm: ModulesViewModel) {
                 Row(Modifier.padding(14.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(item.category, style = MaterialTheme.typography.titleMedium)
-                        Text("Monthly limit: " + item.limitMinor.toString() + " kopecks")
+                        val month = item.monthKey
+                        val spent = transactions.filter { transaction ->
+                            transaction.type == TransactionEntity.EXPENSE &&
+                                transaction.category.equals(item.category, ignoreCase = true) &&
+                                Instant.ofEpochMilli(transaction.occurredAtEpochMillis)
+                                    .atZone(ZoneId.systemDefault()).toLocalDate().toString().startsWith(month)
+                        }.sumOf { it.amountMinor }
+                        Text("Limit: ₽" + String.format(Locale.ROOT, "%.2f", item.limitMinor / 100.0))
+                        Text("Spent: ₽" + String.format(Locale.ROOT, "%.2f", spent / 100.0))
+                        Text("Remaining: ₽" + String.format(Locale.ROOT, "%.2f", (item.limitMinor - spent) / 100.0),
+                            color = if (spent > item.limitMinor) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
                     }
                     TextButton(onClick = { vm.deleteBudget(item) }) { Text("Delete") }
                 }
