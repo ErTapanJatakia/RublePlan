@@ -103,7 +103,7 @@ private fun RecurringItems(vm: ModulesViewModel) {
                             RecurringPaymentEntity.WEEKLY -> stringResource(R.string.frequency_weekly)
                             RecurringPaymentEntity.MONTHLY -> stringResource(R.string.frequency_monthly)
                             RecurringPaymentEntity.YEARLY -> stringResource(R.string.frequency_yearly)
-                            else -> item.frequency
+                            else -> stringResource(R.string.frequency_unknown)
                         }
                         Text(item.category + " • " + frequencyLabel + " • " + formatRub(item.amountMinor))
                         val dueDate = LocalDate.ofEpochDay(item.nextDueEpochDay)
