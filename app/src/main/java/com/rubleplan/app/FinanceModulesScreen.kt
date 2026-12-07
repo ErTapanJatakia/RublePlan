@@ -123,12 +123,11 @@ private fun SavingsItems(vm: ModulesViewModel) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(goal.title, style = MaterialTheme.typography.titleMedium)
-                    Text("₽" + String.format(Locale.ROOT, "%.2f", goal.savedMinor / 100.0) +
-                        " / ₽" + String.format(Locale.ROOT, "%.2f", goal.targetMinor / 100.0))
+                    Text(formatRub(goal.savedMinor) + " / " + formatRub(goal.targetMinor))
                     val progress = if (goal.targetMinor > 0) (goal.savedMinor.toFloat() / goal.targetMinor).coerceIn(0f, 1f) else 0f
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                     Text(if (goal.savedMinor >= goal.targetMinor) stringResource(R.string.goal_reached) else
-                        stringResource(R.string.remaining_amount_rub, String.format(Locale.ROOT, "%.2f", (goal.targetMinor - goal.savedMinor).coerceAtLeast(0) / 100.0)))
+                        stringResource(R.string.remaining_amount_rub, formatRubNumber((goal.targetMinor - goal.savedMinor).coerceAtLeast(0))))
                     TextButton(onClick = { selectedGoal = goal }, enabled = goal.savedMinor < goal.targetMinor) {
                         Text(stringResource(R.string.add_contribution))
                     }
@@ -157,7 +156,7 @@ private fun ContributionDialog(
         title = { Text(stringResource(R.string.add_to_goal, goal.title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Remaining: ₽" + String.format(Locale.ROOT, "%.2f", (goal.targetMinor - goal.savedMinor).coerceAtLeast(0) / 100.0))
+                Text(stringResource(R.string.remaining_amount_rub, formatRubNumber((goal.targetMinor - goal.savedMinor).coerceAtLeast(0))))
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { amount = it },
@@ -223,3 +222,16 @@ private fun EntryDialog(title: String, close: () -> Unit, save: () -> Unit, enab
 
 private fun validMoney(value: String): Boolean =
     value.trim().replace(',', '.').toBigDecimalOrNull()?.let { it > java.math.BigDecimal.ZERO } == true
+
+private fun formatRub(minor: Long): String =
+    java.text.NumberFormat.getCurrencyInstance(Locale.getDefault()).apply {
+        currency = java.util.Currency.getInstance("RUB")
+        minimumFractionDigits = 2
+        maximumFractionDigits = 2
+    }.format(java.math.BigDecimal.valueOf(minor, 2))
+
+private fun formatRubNumber(minor: Long): String =
+    java.text.NumberFormat.getNumberInstance(Locale.getDefault()).apply {
+        minimumFractionDigits = 2
+        maximumFractionDigits = 2
+    }.format(java.math.BigDecimal.valueOf(minor, 2))
