@@ -26,9 +26,9 @@
     <string name="savings">Savings</string>
     <string name="add_item">Add item</string>
     <string name="no_budgets">No monthly budgets yet.</string>
-    <string name="limit_rub">Limit: ₽%1$s</string>
-    <string name="spent_rub">Spent: ₽%1$s</string>
-    <string name="remaining_rub">Remaining: ₽%1$s</string>
+    <string name="limit_rub">Limit: %1$s</string>
+    <string name="spent_rub">Spent: %1$s</string>
+    <string name="remaining_rub">Remaining: %1$s</string>
     <string name="delete">Delete</string>
     <string name="no_recurring">No recurring payments yet.</string>
     <string name="due_overdue">Overdue since %1$s</string>
