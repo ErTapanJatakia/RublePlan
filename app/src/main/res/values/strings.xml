@@ -13,6 +13,8 @@
     <string name="no_transactions">No transactions yet. Tap + to add your first income or expense.</string>
     <string name="no_month_transactions">No transactions for this month. Tap + to add income or expense.</string>
     <string name="delete_transaction">Delete transaction</string>
+    <string name="delete_transaction_title">Delete this transaction?</string>
+    <string name="delete_transaction_confirmation">“%1$s” will be permanently deleted from this device.</string>
     <string name="new_transaction">New transaction</string>
     <string name="expense">Expense</string>
     <string name="income_type">Income</string>
