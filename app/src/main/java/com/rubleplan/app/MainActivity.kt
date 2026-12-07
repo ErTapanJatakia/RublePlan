@@ -184,8 +184,8 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel
                 }
             }
             Text("Recent transactions", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            if (transactions.isEmpty()) {
-                Text("No transactions yet. Tap + to add your first income or expense.")
+            if (visibleTransactions.isEmpty()) {
+                Text(stringResource(if (transactions.isEmpty()) R.string.no_transactions else R.string.no_month_transactions))
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(visibleTransactions, key = { it.id }) { transaction ->
