@@ -26,9 +26,9 @@
     <string name="savings">Накопления</string>
     <string name="add_item">Добавить</string>
     <string name="no_budgets">Месячных бюджетов пока нет.</string>
-    <string name="limit_rub">Лимит: ₽%1$s</string>
-    <string name="spent_rub">Потрачено: ₽%1$s</string>
-    <string name="remaining_rub">Осталось: ₽%1$s</string>
+    <string name="limit_rub">Лимит: %1$s</string>
+    <string name="spent_rub">Потрачено: %1$s</string>
+    <string name="remaining_rub">Осталось: %1$s</string>
     <string name="delete">Удалить</string>
     <string name="no_recurring">Регулярных платежей пока нет.</string>
     <string name="due_overdue">Просрочено с %1$s</string>
