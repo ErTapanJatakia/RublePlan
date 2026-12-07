@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rubleplan.app.data.RecurringPaymentEntity
@@ -34,13 +35,13 @@ fun FinanceModulesScreen(viewModel: ModulesViewModel) {
     var tab by remember { mutableIntStateOf(0) }
     var showDialog by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Planning", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.planning), style = MaterialTheme.typography.headlineMedium)
         TabRow(selectedTabIndex = tab) {
-            listOf("Budgets", "Recurring", "Savings").forEachIndexed { index, label ->
+            listOf(stringResource(R.string.budgets), stringResource(R.string.recurring), stringResource(R.string.savings)).forEachIndexed { index, label ->
                 Tab(selected = tab == index, onClick = { tab = index }, text = { Text(label) })
             }
         }
-        Button(onClick = { showDialog = true }, modifier = Modifier.fillMaxWidth()) { Text("Add item") }
+        Button(onClick = { showDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_item)) }
         when (tab) {
             0 -> BudgetItems(viewModel)
             1 -> RecurringItems(viewModel)
@@ -60,7 +61,7 @@ fun FinanceModulesScreen(viewModel: ModulesViewModel) {
 private fun BudgetItems(vm: ModulesViewModel) {
     val items by vm.budgets.collectAsStateWithLifecycle()
     val transactions by vm.transactions.collectAsStateWithLifecycle()
-    if (items.isEmpty()) Text("No monthly budgets yet.")
+    if (items.isEmpty()) Text(stringResource(R.string.no_budgets))
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(items, key = { it.id }) { item ->
             Card(Modifier.fillMaxWidth()) {
@@ -74,12 +75,12 @@ private fun BudgetItems(vm: ModulesViewModel) {
                                 Instant.ofEpochMilli(transaction.occurredAtEpochMillis)
                                     .atZone(ZoneId.systemDefault()).toLocalDate().toString().startsWith(month)
                         }.sumOf { it.amountMinor }
-                        Text("Limit: ₽" + String.format(Locale.ROOT, "%.2f", item.limitMinor / 100.0))
-                        Text("Spent: ₽" + String.format(Locale.ROOT, "%.2f", spent / 100.0))
-                        Text("Remaining: ₽" + String.format(Locale.ROOT, "%.2f", (item.limitMinor - spent) / 100.0),
+                        Text(stringResource(R.string.limit_rub, String.format(Locale.ROOT, "%.2f", item.limitMinor / 100.0)))
+                        Text(stringResource(R.string.spent_rub, String.format(Locale.ROOT, "%.2f", spent / 100.0)))
+                        Text(stringResource(R.string.remaining_rub, String.format(Locale.ROOT, "%.2f", (item.limitMinor - spent) / 100.0)),
                             color = if (spent > item.limitMinor) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
                     }
-                    TextButton(onClick = { vm.deleteBudget(item) }) { Text("Delete") }
+                    TextButton(onClick = { vm.deleteBudget(item) }) { Text(stringResource(R.string.delete)) }
                 }
             }
         }
@@ -89,7 +90,7 @@ private fun BudgetItems(vm: ModulesViewModel) {
 @Composable
 private fun RecurringItems(vm: ModulesViewModel) {
     val items by vm.recurring.collectAsStateWithLifecycle()
-    if (items.isEmpty()) Text("No recurring payments yet.")
+    if (items.isEmpty()) Text(stringResource(R.string.no_recurring))
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(items, key = { it.id }) { item ->
             Card(Modifier.fillMaxWidth()) {
@@ -103,11 +104,11 @@ private fun RecurringItems(vm: ModulesViewModel) {
                             dueDate.isEqual(LocalDate.now()) -> "Due today • "
                             else -> "Due "
                         }
-                        Text(dueLabel + dueDate.toString(), color = if (dueDate.isBefore(LocalDate.now())) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(when { dueDate.isBefore(LocalDate.now()) -> stringResource(R.string.due_overdue, dueDate.toString()); dueDate.isEqual(LocalDate.now()) -> stringResource(R.string.due_today, dueDate.toString()); else -> stringResource(R.string.due_date, dueDate.toString()) }, color = if (dueDate.isBefore(LocalDate.now())) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Column {
-                        TextButton(onClick = { vm.markRecurringPaid(item) }) { Text("Mark paid") }
-                        TextButton(onClick = { vm.deleteRecurring(item) }) { Text("Delete") }
+                        TextButton(onClick = { vm.markRecurringPaid(item) }) { Text(stringResource(R.string.mark_paid)) }
+                        TextButton(onClick = { vm.deleteRecurring(item) }) { Text(stringResource(R.string.delete)) }
                     }
                 }
             }
@@ -119,7 +120,7 @@ private fun RecurringItems(vm: ModulesViewModel) {
 private fun SavingsItems(vm: ModulesViewModel) {
     val goals by vm.savings.collectAsStateWithLifecycle()
     var selectedGoal by remember { mutableStateOf<com.rubleplan.app.data.SavingsGoalEntity?>(null) }
-    if (goals.isEmpty()) Text("No savings goals yet.")
+    if (goals.isEmpty()) Text(stringResource(R.string.no_savings))
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(goals, key = { it.id }) { goal ->
             Card(Modifier.fillMaxWidth()) {
@@ -129,12 +130,12 @@ private fun SavingsItems(vm: ModulesViewModel) {
                         " / ₽" + String.format(Locale.ROOT, "%.2f", goal.targetMinor / 100.0))
                     val progress = if (goal.targetMinor > 0) (goal.savedMinor.toFloat() / goal.targetMinor).coerceIn(0f, 1f) else 0f
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-                    Text(if (goal.savedMinor >= goal.targetMinor) "Goal reached" else
+                    Text(if (goal.savedMinor >= goal.targetMinor) stringResource(R.string.goal_reached) else
                         "Remaining: ₽" + String.format(Locale.ROOT, "%.2f", (goal.targetMinor - goal.savedMinor).coerceAtLeast(0) / 100.0))
                     TextButton(onClick = { selectedGoal = goal }, enabled = goal.savedMinor < goal.targetMinor) {
                         Text("Add contribution")
                     }
-                    TextButton(onClick = { vm.deleteSavings(goal) }) { Text("Delete") }
+                    TextButton(onClick = { vm.deleteSavings(goal) }) { Text(stringResource(R.string.delete)) }
                 }
             }
         }
@@ -156,31 +157,31 @@ private fun ContributionDialog(
     var amount by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = close,
-        title = { Text("Add to " + goal.title) },
+        title = { Text(stringResource(R.string.add_to_goal, goal.title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Remaining: ₽" + String.format(Locale.ROOT, "%.2f", (goal.targetMinor - goal.savedMinor).coerceAtLeast(0) / 100.0))
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { amount = it },
-                    label = { Text("Contribution (₽)") },
+                    label = { Text(stringResource(R.string.contribution_rub)) },
                     singleLine = true
                 )
             }
         },
         confirmButton = {
-            Button(onClick = { save(amount) }, enabled = validMoney(amount)) { Text("Add") }
+            Button(onClick = { save(amount) }, enabled = validMoney(amount)) { Text(stringResource(R.string.add_item)) }
         },
-        dismissButton = { TextButton(onClick = close) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.cancel)) } }
     )
 }
 
 @Composable
 private fun BudgetEntryDialog(close: () -> Unit, save: (String, String) -> Unit) {
     var category by remember { mutableStateOf("") }; var amount by remember { mutableStateOf("") }
-    EntryDialog("Monthly budget", close, { save(category, amount) }, category.isNotBlank() && validMoney(amount)) {
-        OutlinedTextField(category, { category = it }, label = { Text("Category") })
-        OutlinedTextField(amount, { amount = it }, label = { Text("Monthly limit (₽)") })
+    EntryDialog(stringResource(R.string.monthly_budget), close, { save(category, amount) }, category.isNotBlank() && validMoney(amount)) {
+        OutlinedTextField(category, { category = it }, label = { Text(stringResource(R.string.category)) })
+        OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.monthly_limit_rub)) })
     }
 }
 
@@ -188,10 +189,10 @@ private fun BudgetEntryDialog(close: () -> Unit, save: (String, String) -> Unit)
 private fun RecurringEntryDialog(close: () -> Unit, save: (String, String, String, String) -> Unit) {
     var title by remember { mutableStateOf("") }; var category by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }; var frequency by remember { mutableStateOf(RecurringPaymentEntity.MONTHLY) }
-    EntryDialog("Recurring payment", close, { save(title, category, amount, frequency) }, title.isNotBlank() && category.isNotBlank() && validMoney(amount)) {
-        OutlinedTextField(title, { title = it }, label = { Text("Payment name") })
+    EntryDialog(stringResource(R.string.recurring_payment), close, { save(title, category, amount, frequency) }, title.isNotBlank() && category.isNotBlank() && validMoney(amount)) {
+        OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.payment_name)) })
         OutlinedTextField(category, { category = it }, label = { Text("Category") })
-        OutlinedTextField(amount, { amount = it }, label = { Text("Amount (₽)") })
+        OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.amount_rub)) })
         Row { listOf(RecurringPaymentEntity.WEEKLY, RecurringPaymentEntity.MONTHLY, RecurringPaymentEntity.YEARLY).forEach { TextButton(onClick = { frequency = it }) { Text(if (frequency == it) "✓ " + it else it) } } }
     }
 }
@@ -199,9 +200,9 @@ private fun RecurringEntryDialog(close: () -> Unit, save: (String, String, Strin
 @Composable
 private fun SavingsEntryDialog(close: () -> Unit, save: (String, String) -> Unit) {
     var title by remember { mutableStateOf("") }; var amount by remember { mutableStateOf("") }
-    EntryDialog("Savings goal", close, { save(title, amount) }, title.isNotBlank() && validMoney(amount)) {
-        OutlinedTextField(title, { title = it }, label = { Text("Goal name") })
-        OutlinedTextField(amount, { amount = it }, label = { Text("Target (₽)") })
+    EntryDialog(stringResource(R.string.savings_goal), close, { save(title, amount) }, title.isNotBlank() && validMoney(amount)) {
+        OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.goal_name)) })
+        OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.target_rub)) })
     }
 }
 
@@ -209,7 +210,7 @@ private fun SavingsEntryDialog(close: () -> Unit, save: (String, String) -> Unit
 private fun EntryDialog(title: String, close: () -> Unit, save: () -> Unit, enabled: Boolean, fields: @Composable () -> Unit) {
     AlertDialog(onDismissRequest = close, title = { Text(title) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { fields() } },
-        confirmButton = { Button(onClick = save, enabled = enabled) { Text("Save") } },
+        confirmButton = { Button(onClick = save, enabled = enabled) { Text(stringResource(R.string.save)) } },
         dismissButton = { TextButton(onClick = close) { Text("Cancel") } })
 }
 
