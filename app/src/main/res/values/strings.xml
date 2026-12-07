@@ -54,4 +54,11 @@
     <string name="category_label">Category</string>
     <string name="add_contribution">Add contribution</string>
     <string name="cancel">Cancel</string>
+    <string name="budget_overview">Monthly budget overview</string>
+    <string name="total_budget_limit">Total budget: %1$s</string>
+    <string name="total_spent">Total spent: %1$s</string>
+    <string name="total_remaining">Total remaining: %1$s</string>
+    <string name="budget_over_limit">%1$d%% used • Over budget</string>
+    <string name="budget_on_track">%1$d%% used • On track</string>
+    <string name="budget_usage_accessibility">Budget usage: %1$d percent</string>
 </resources>

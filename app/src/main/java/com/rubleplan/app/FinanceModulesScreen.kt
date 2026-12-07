@@ -20,11 +20,14 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rubleplan.app.data.BudgetEntity
 import com.rubleplan.app.data.RecurringPaymentEntity
 import com.rubleplan.app.data.TransactionEntity
 import java.time.Instant
@@ -65,24 +68,68 @@ fun FinanceModulesScreen(viewModel: ModulesViewModel) {
 private fun BudgetItems(vm: ModulesViewModel) {
     val items by vm.budgets.collectAsStateWithLifecycle()
     val transactions by vm.transactions.collectAsStateWithLifecycle()
+    val summaries = remember(items, transactions) {
+        items.map { budget ->
+            val spent = transactions.asSequence().filter { transaction ->
+                transaction.type == TransactionEntity.EXPENSE &&
+                    transaction.category.equals(budget.category, ignoreCase = true) &&
+                    Instant.ofEpochMilli(transaction.occurredAtEpochMillis)
+                        .atZone(ZoneId.systemDefault()).toLocalDate().toString().startsWith(budget.monthKey)
+            }.sumOf { it.amountMinor }
+            budget to spent
+        }
+    }
+    val totalLimit = summaries.sumOf { it.first.limitMinor }
+    val totalSpent = summaries.sumOf { it.second }
+    val totalRemaining = FinanceCalculations.remainingBudget(totalLimit, totalSpent)
+
     if (items.isEmpty()) Text(stringResource(R.string.no_budgets))
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(items, key = { it.id }) { item ->
+        if (summaries.isNotEmpty()) {
+            item(key = "budget-overview") {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(R.string.budget_overview), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.total_budget_limit, formatRub(totalLimit)))
+                        Text(stringResource(R.string.total_spent, formatRub(totalSpent)))
+                        Text(
+                            stringResource(R.string.total_remaining, formatRub(totalRemaining)),
+                            color = if (totalRemaining < 0L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                        )
+                        LinearProgressIndicator(
+                            progress = { FinanceCalculations.budgetUsagePercent(totalLimit, totalSpent) / 100f },
+                            modifier = Modifier.fillMaxWidth().semantics {
+                                contentDescription = stringResource(R.string.budget_usage_accessibility,
+                                    FinanceCalculations.budgetUsagePercent(totalLimit, totalSpent))
+                            }
+                        )
+                    }
+                }
+            }
+        }
+        items(summaries, key = { it.first.id }) { (item, spent) ->
+            val remaining = FinanceCalculations.remainingBudget(item.limitMinor, spent)
+            val overBudget = FinanceCalculations.isOverBudget(item.limitMinor, spent)
+            val usage = FinanceCalculations.budgetUsagePercent(item.limitMinor, spent)
             Card(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(14.dp)) {
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(item.category, style = MaterialTheme.typography.titleMedium)
-                        val month = item.monthKey
-                        val spent = transactions.filter { transaction ->
-                            transaction.type == TransactionEntity.EXPENSE &&
-                                transaction.category.equals(item.category, ignoreCase = true) &&
-                                Instant.ofEpochMilli(transaction.occurredAtEpochMillis)
-                                    .atZone(ZoneId.systemDefault()).toLocalDate().toString().startsWith(month)
-                        }.sumOf { it.amountMinor }
                         Text(stringResource(R.string.limit_rub, formatRub(item.limitMinor)))
                         Text(stringResource(R.string.spent_rub, formatRub(spent)))
-                        Text(stringResource(R.string.remaining_rub, formatRub(item.limitMinor - spent)),
-                            color = if (spent > item.limitMinor) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                        Text(
+                            stringResource(R.string.remaining_rub, formatRub(remaining)),
+                            color = if (overBudget) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                        )
+                        LinearProgressIndicator(
+                            progress = { usage / 100f },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            stringResource(if (overBudget) R.string.budget_over_limit else R.string.budget_on_track, usage),
+                            color = if (overBudget) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                     TextButton(onClick = { vm.deleteBudget(item) }) { Text(stringResource(R.string.delete)) }
                 }
