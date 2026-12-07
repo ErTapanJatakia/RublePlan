@@ -49,4 +49,6 @@
     <string name="target_rub">Target (₽)</string>
     <string name="remaining_amount_rub">Remaining: ₽%1$s</string>
     <string name="category_label">Category</string>
+    <string name="add_contribution">Add contribution</string>
+    <string name="cancel">Cancel</string>
 </resources>
