@@ -54,6 +54,17 @@ jobs:
           else
             echo "Release signing secrets are not fully configured; signed release build skipped."
           fi
+      - name: Verify release APK signature and print certificate fingerprint
+        if: ${{ hashFiles('app/build/outputs/apk/release/app-release.apk') != '' }}
+        shell: bash
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "apksigner was not found in the Android SDK build-tools directory."
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
       - name: Upload signed release APK
         if: ${{ hashFiles('app/build/outputs/apk/release/app-release.apk') != '' }}
         uses: actions/upload-artifact@v4
