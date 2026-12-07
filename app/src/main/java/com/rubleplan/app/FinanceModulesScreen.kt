@@ -77,9 +77,9 @@ private fun BudgetItems(vm: ModulesViewModel) {
                                 Instant.ofEpochMilli(transaction.occurredAtEpochMillis)
                                     .atZone(ZoneId.systemDefault()).toLocalDate().toString().startsWith(month)
                         }.sumOf { it.amountMinor }
-                        Text(stringResource(R.string.limit_rub, String.format(Locale.ROOT, "%.2f", item.limitMinor / 100.0)))
-                        Text(stringResource(R.string.spent_rub, String.format(Locale.ROOT, "%.2f", spent / 100.0)))
-                        Text(stringResource(R.string.remaining_rub, String.format(Locale.ROOT, "%.2f", (item.limitMinor - spent) / 100.0)),
+                        Text(stringResource(R.string.limit_rub, formatRubNumber(item.limitMinor)))
+                        Text(stringResource(R.string.spent_rub, formatRubNumber(spent)))
+                        Text(stringResource(R.string.remaining_rub, formatRubNumber(item.limitMinor - spent)),
                             color = if (spent > item.limitMinor) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
                     }
                     TextButton(onClick = { vm.deleteBudget(item) }) { Text(stringResource(R.string.delete)) }
@@ -99,9 +99,20 @@ private fun RecurringItems(vm: ModulesViewModel) {
                 Row(Modifier.padding(14.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(item.title, style = MaterialTheme.typography.titleMedium)
-                        Text(item.category + " • " + item.frequency + " • ₽" + String.format(Locale.ROOT, "%.2f", item.amountMinor / 100.0))
+                        val frequencyLabel = when (item.frequency) {
+                            RecurringPaymentEntity.WEEKLY -> stringResource(R.string.frequency_weekly)
+                            RecurringPaymentEntity.MONTHLY -> stringResource(R.string.frequency_monthly)
+                            RecurringPaymentEntity.YEARLY -> stringResource(R.string.frequency_yearly)
+                            else -> item.frequency
+                        }
+                        Text(item.category + " • " + frequencyLabel + " • " + formatRub(item.amountMinor))
                         val dueDate = LocalDate.ofEpochDay(item.nextDueEpochDay)
-                        Text(when { dueDate.isBefore(LocalDate.now()) -> stringResource(R.string.due_overdue, dueDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault()))); dueDate.isEqual(LocalDate.now()) -> stringResource(R.string.due_today, dueDate.toString()); else -> stringResource(R.string.due_date, dueDate.toString()) }, color = if (dueDate.isBefore(LocalDate.now())) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                        val localizedDueDate = dueDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault()))
+                        Text(when {
+                            dueDate.isBefore(LocalDate.now()) -> stringResource(R.string.due_overdue, localizedDueDate)
+                            dueDate.isEqual(LocalDate.now()) -> stringResource(R.string.due_today, localizedDueDate)
+                            else -> stringResource(R.string.due_date, localizedDueDate)
+                        }, color = if (dueDate.isBefore(LocalDate.now())) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Column {
                         TextButton(onClick = { vm.markRecurringPaid(item) }) { Text(stringResource(R.string.mark_paid)) }
