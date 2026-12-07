@@ -49,4 +49,6 @@
     <string name="target_rub">Целевая сумма (₽)</string>
     <string name="remaining_amount_rub">Осталось: ₽%1$s</string>
     <string name="category_label">Категория</string>
+    <string name="add_contribution">Добавить взнос</string>
+    <string name="cancel">Отмена</string>
 </resources>
