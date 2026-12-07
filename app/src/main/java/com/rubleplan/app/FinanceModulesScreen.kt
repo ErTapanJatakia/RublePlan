@@ -77,9 +77,9 @@ private fun BudgetItems(vm: ModulesViewModel) {
                                 Instant.ofEpochMilli(transaction.occurredAtEpochMillis)
                                     .atZone(ZoneId.systemDefault()).toLocalDate().toString().startsWith(month)
                         }.sumOf { it.amountMinor }
-                        Text(stringResource(R.string.limit_rub, formatRubNumber(item.limitMinor)))
-                        Text(stringResource(R.string.spent_rub, formatRubNumber(spent)))
-                        Text(stringResource(R.string.remaining_rub, formatRubNumber(item.limitMinor - spent)),
+                        Text(stringResource(R.string.limit_rub, formatRub(item.limitMinor)))
+                        Text(stringResource(R.string.spent_rub, formatRub(spent)))
+                        Text(stringResource(R.string.remaining_rub, formatRub(item.limitMinor - spent)),
                             color = if (spent > item.limitMinor) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
                     }
                     TextButton(onClick = { vm.deleteBudget(item) }) { Text(stringResource(R.string.delete)) }
@@ -138,7 +138,7 @@ private fun SavingsItems(vm: ModulesViewModel) {
                     val progress = if (goal.targetMinor > 0) (goal.savedMinor.toFloat() / goal.targetMinor).coerceIn(0f, 1f) else 0f
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                     Text(if (goal.savedMinor >= goal.targetMinor) stringResource(R.string.goal_reached) else
-                        stringResource(R.string.remaining_amount_rub, formatRubNumber((goal.targetMinor - goal.savedMinor).coerceAtLeast(0))))
+                        stringResource(R.string.remaining_amount_rub, formatRub((goal.targetMinor - goal.savedMinor).coerceAtLeast(0))))
                     TextButton(onClick = { selectedGoal = goal }, enabled = goal.savedMinor < goal.targetMinor) {
                         Text(stringResource(R.string.add_contribution))
                     }
