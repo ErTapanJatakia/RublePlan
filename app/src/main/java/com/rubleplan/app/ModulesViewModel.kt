@@ -41,7 +41,7 @@ class ModulesViewModel(
         val minor = FinanceCalculations.parseMoneyToMinorUnits(amount) ?: return
         if (category.isBlank()) return
         viewModelScope.launch {
-            budgetsDao.save(BudgetEntity(category = category.trim().take(40), monthKey = monthKey, limitMinor = minor))
+            budgetsDao.saveOrUpdate(category = category.trim().take(40), monthKey = monthKey, limitMinor = minor)
         }
     }
 
