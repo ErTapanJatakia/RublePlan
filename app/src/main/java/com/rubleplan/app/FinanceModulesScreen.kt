@@ -97,7 +97,10 @@ private fun RecurringItems(vm: ModulesViewModel) {
                         Text(item.title, style = MaterialTheme.typography.titleMedium)
                         Text(item.category + " • " + item.frequency + " • " + item.amountMinor + " kopecks")
                     }
-                    TextButton(onClick = { vm.deleteRecurring(item) }) { Text("Delete") }
+                    Column {
+                        TextButton(onClick = { vm.markRecurringPaid(item) }) { Text("Mark paid") }
+                        TextButton(onClick = { vm.deleteRecurring(item) }) { Text("Delete") }
+                    }
                 }
             }
         }
