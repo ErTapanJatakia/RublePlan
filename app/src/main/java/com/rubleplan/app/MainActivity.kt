@@ -59,6 +59,7 @@ import java.text.NumberFormat
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+    private val modulesViewModel: ModulesViewModel by viewModels { ModulesViewModel.factory(RublePlanDatabase.getInstance(applicationContext)) }
     private val financeViewModel: FinanceViewModel by viewModels {
         FinanceViewModel.factory(RublePlanDatabase.getInstance(applicationContext))
     }
@@ -68,7 +69,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = lightColorScheme()) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    RublePlanScreen(financeViewModel)
+                    RublePlanScreen(financeViewModel, modulesViewModel)
                 }
             }
         }
@@ -116,9 +117,10 @@ class FinanceViewModel(private val repository: TransactionRepository) : ViewMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RublePlanScreen(financeViewModel: FinanceViewModel) {
+private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel: ModulesViewModel) {
     val transactions by financeViewModel.transactions.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
+    var showPlanning by remember { mutableStateOf(false) }
     val income = transactions.filter { it.type == TransactionEntity.INCOME }.sumOf { it.amountMinor }
     val expenses = transactions.filter { it.type == TransactionEntity.EXPENSE }.sumOf { it.amountMinor }
     val balance = income - expenses
@@ -135,6 +137,9 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel) {
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            OutlinedButton(onClick = { showPlanning = !showPlanning }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (showPlanning) "Hide planning modules" else "Budgets • Recurring payments • Savings")
+            }
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -165,6 +170,7 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel) {
                     }
                 }
             }
+            if (showPlanning) FinanceModulesScreen(modulesViewModel)
         }
     }
 
