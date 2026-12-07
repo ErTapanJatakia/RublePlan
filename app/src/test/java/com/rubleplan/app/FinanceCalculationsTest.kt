@@ -30,4 +30,31 @@ class FinanceCalculationsTest {
             FinanceCalculations.nextDueEpochDay(january31, RecurringPaymentEntity.YEARLY))
         assertTrue(FinanceCalculations.nextDueEpochDay(january31, "UNKNOWN") == null)
     }
+    @Test fun budgetOverrunDetectionHandlesBoundaryAndOverspend() {
+        assertEquals(false, FinanceCalculations.isOverBudget(10_000L, 10_000L))
+        assertEquals(true, FinanceCalculations.isOverBudget(10_000L, 10_001L))
+        assertEquals(false, FinanceCalculations.isOverBudget(-1L, 0L))
+    }
+
+    @Test fun savingsProgressHandlesEmptyAndNegativeValuesSafely() {
+        assertEquals(0, FinanceCalculations.savingsProgress(
+            SavingsGoalEntity(title = "Emergency fund", targetMinor = 0L, savedMinor = 500L)
+        ))
+        assertEquals(0, FinanceCalculations.savingsProgress(
+            SavingsGoalEntity(title = "Emergency fund", targetMinor = 10_000L, savedMinor = -500L)
+        ))
+    }
+
+    @Test fun recurringYearlyScheduleHandlesLeapDay() {
+        val leapDay = LocalDate.of(2024, 2, 29).toEpochDay()
+        assertEquals(LocalDate.of(2025, 2, 28).toEpochDay(),
+            FinanceCalculations.nextDueEpochDay(leapDay, RecurringPaymentEntity.YEARLY))
+    }
+
+    @Test fun recurringMonthlyScheduleHandlesYearBoundary() {
+        val december31 = LocalDate.of(2026, 12, 31).toEpochDay()
+        assertEquals(LocalDate.of(2027, 1, 31).toEpochDay(),
+            FinanceCalculations.nextDueEpochDay(december31, RecurringPaymentEntity.MONTHLY))
+    }
+
 }
