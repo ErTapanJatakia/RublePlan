@@ -70,6 +70,17 @@ class ModulesViewModel(
         viewModelScope.launch { savingsDao.update(goal.copy(savedMinor = goal.savedMinor + minor)) }
     }
 
+    fun markRecurringPaid(item: RecurringPaymentEntity) {
+        val due = java.time.LocalDate.ofEpochDay(item.nextDueEpochDay)
+        val next = when (item.frequency) {
+            RecurringPaymentEntity.WEEKLY -> due.plusWeeks(1)
+            RecurringPaymentEntity.MONTHLY -> due.plusMonths(1)
+            RecurringPaymentEntity.YEARLY -> due.plusYears(1)
+            else -> due
+        }
+        viewModelScope.launch { recurringDao.update(item.copy(nextDueEpochDay = next.toEpochDay())) }
+    }
+
     fun deleteBudget(item: BudgetEntity) { viewModelScope.launch { budgetsDao.delete(item) } }
     fun deleteRecurring(item: RecurringPaymentEntity) { viewModelScope.launch { recurringDao.delete(item) } }
     fun deleteSavings(item: SavingsGoalEntity) { viewModelScope.launch { savingsDao.delete(item) } }
