@@ -123,6 +123,7 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel
     val transactions by financeViewModel.transactions.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
     var showPlanning by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<TransactionEntity?>(null) }
     var selectedMonth by remember { mutableStateOf(YearMonth.now()) }
     val visibleTransactions = transactions.filter { transaction ->
         val transactionMonth = java.time.Instant.ofEpochMilli(transaction.occurredAtEpochMillis)
@@ -153,7 +154,7 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel
                     Text(stringResource(if (showPlanning) R.string.hide_planning else R.string.show_planning))
                 }
                 if (showPlanning) {
-                    FinanceModulesScreen(modulesViewModel)
+                    FinanceModulesScreen(modulesViewModel, Modifier.weight(1f))
                 } else {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -201,13 +202,27 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             items(visibleTransactions, key = { it.id }) { transaction ->
-                                TransactionRow(transaction, onDelete = { financeViewModel.delete(transaction) })
+                                TransactionRow(transaction, onDelete = { pendingDelete = transaction })
                             }
                         }
                     }
                 }
             }
         }
+    }
+    pendingDelete?.let { transaction ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(stringResource(R.string.delete_transaction_title)) },
+            text = { Text(stringResource(R.string.delete_transaction_confirmation, transaction.title)) },
+            confirmButton = {
+                Button(onClick = {
+                    financeViewModel.delete(transaction)
+                    pendingDelete = null
+                }) { Text(stringResource(R.string.delete)) }
+            },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.cancel)) } }
+        )
     }
     if (showAdd) {
         AddTransactionDialog(
@@ -230,6 +245,13 @@ private fun TransactionRow(transaction: TransactionEntity, onDelete: () -> Unit)
             Column(Modifier.weight(1f)) {
                 Text(transaction.title, fontWeight = FontWeight.SemiBold)
                 Text(transaction.category, style = MaterialTheme.typography.bodySmall)
+                val transactionDate = java.time.Instant.ofEpochMilli(transaction.occurredAtEpochMillis)
+                    .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                Text(
+                    transactionDate.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(Locale.getDefault())),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Text(
                 (if (transaction.type == TransactionEntity.INCOME) "+" else "−") + money(transaction.amountMinor),
