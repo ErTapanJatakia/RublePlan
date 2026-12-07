@@ -21,7 +21,7 @@ class ModulesViewModel(
     private val budgetsDao: BudgetDao,
     private val recurringDao: RecurringPaymentDao,
     private val savingsDao: SavingsGoalDao,
-    transactionDao: TransactionDao
+    private val transactionDao: TransactionDao
 ) : ViewModel() {
     private val monthKey = LocalDate.now().toString().take(7)
     val transactions = transactionDao.observeAll()
@@ -78,7 +78,18 @@ class ModulesViewModel(
             RecurringPaymentEntity.YEARLY -> due.plusYears(1)
             else -> due
         }
-        viewModelScope.launch { recurringDao.update(item.copy(nextDueEpochDay = next.toEpochDay())) }
+        viewModelScope.launch {
+            transactionDao.insert(
+                com.rubleplan.app.data.TransactionEntity(
+                    title = item.title,
+                    amountMinor = item.amountMinor,
+                    type = com.rubleplan.app.data.TransactionEntity.EXPENSE,
+                    category = item.category,
+                    occurredAtEpochMillis = System.currentTimeMillis()
+                )
+            )
+            recurringDao.update(item.copy(nextDueEpochDay = next.toEpochDay()))
+        }
     }
 
     fun deleteBudget(item: BudgetEntity) { viewModelScope.launch { budgetsDao.delete(item) } }
