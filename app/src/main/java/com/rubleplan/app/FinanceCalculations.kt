@@ -46,6 +46,36 @@ object FinanceCalculations {
     fun remainingBudget(limitMinor: Long, spentMinor: Long): Long =
         subtractMinorUnits(limitMinor, spentMinor)
 
+    /** Selects the newest stored budget for each normalized category/month pair.
+     * Legacy duplicate rows remain untouched in Room; only the display projection is deduplicated.
+     */
+    fun canonicalBudgetsForDisplay(budgets: Iterable<BudgetEntity>): List<BudgetEntity> {
+        val latestByKey = linkedMapOf<Pair<String, String>, BudgetEntity>()
+        budgets.forEach { budget ->
+            val key = budget.monthKey to budget.category.trim().lowercase(Locale.ROOT)
+            val existing = latestByKey[key]
+            if (existing == null || budget.id > existing.id) latestByKey[key] = budget
+        }
+        return latestByKey.values.sortedWith(
+            compareBy<BudgetEntity>({ it.monthKey }, { it.category.trim().lowercase(Locale.ROOT) }, { it.id })
+        )
+    }
+
+    fun legacyDuplicateBudgetRowCount(budgets: Iterable<BudgetEntity>): Int {
+        val rows = budgets.toList()
+        return (rows.size - canonicalBudgetsForDisplay(rows).size).coerceAtLeast(0)
+    }
+
+    fun budgetCategorySpentMinor(
+        budget: BudgetEntity,
+        transactions: Iterable<TransactionEntity>,
+        zoneId: ZoneId
+    ): Long = sumMinorUnits(transactions.asSequence().filter { transaction ->
+        transaction.type == TransactionEntity.EXPENSE &&
+            transaction.category.trim().equals(budget.category.trim(), ignoreCase = true) &&
+            monthKey(Instant.ofEpochMilli(transaction.occurredAtEpochMillis).atZone(zoneId).toLocalDate()) == budget.monthKey
+    }.map { it.amountMinor }.asIterable())
+
     /**
      * Counts each category/month expense once in the overview, even if legacy data
      * contains multiple budget rows for the same category and month.

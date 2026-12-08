@@ -54,6 +54,37 @@ class FinanceCalculationsTest {
         assertEquals(2L, duplicate.id)
     }
 
+    @Test fun budgetDisplayUsesNewestDuplicateWithoutMutatingStoredRows() {
+        val oldest = BudgetEntity(id = 4, category = "Food", monthKey = "2026-01", limitMinor = 10_000L)
+        val newest = BudgetEntity(id = 9, category = " food ", monthKey = "2026-01", limitMinor = 7_500L)
+        val otherMonth = BudgetEntity(id = 10, category = "Food", monthKey = "2026-02", limitMinor = 8_000L)
+        val distinct = BudgetEntity(id = 11, category = "Транспорт", monthKey = "2026-01", limitMinor = 2_000L)
+        val stored = listOf(oldest, newest, otherMonth, distinct)
+
+        val display = FinanceCalculations.canonicalBudgetsForDisplay(stored)
+        assertEquals(listOf(9L, 11L, 10L), display.map { it.id })
+        assertEquals(1, FinanceCalculations.legacyDuplicateBudgetRowCount(stored))
+        assertEquals(10_000L, oldest.limitMinor)
+        assertEquals(7_500L, newest.limitMinor)
+        assertEquals(4L, oldest.id)
+    }
+
+    @Test fun categoryBudgetSpendingMatchesTrimmedCategoryAndExactMonth() {
+        val zone = ZoneId.of("UTC")
+        val budget = BudgetEntity(id = 1, category = " Food ", monthKey = "2026-01", limitMinor = 10_000L)
+        fun tx(category: String, date: LocalDate, amount: Long) = TransactionEntity(
+            title = "Test", amountMinor = amount, type = TransactionEntity.EXPENSE, category = category,
+            occurredAtEpochMillis = date.atStartOfDay(zone).toInstant().toEpochMilli()
+        )
+        val transactions = listOf(
+            tx("FOOD", LocalDate.of(2026, 1, 5), 1_000L),
+            tx(" Food ", LocalDate.of(2026, 1, 6), 2_000L),
+            tx("Food", LocalDate.of(2026, 2, 5), 8_000L),
+            tx("Transport", LocalDate.of(2026, 1, 5), 9_000L)
+        )
+        assertEquals(3_000L, FinanceCalculations.budgetCategorySpentMinor(budget, transactions, zone))
+    }
+
     @Test fun budgetOverviewReturnsZeroWithoutMatchingBudgetCategories() {
         val transaction = TransactionEntity(
             title = "Groceries", amountMinor = 500L, type = TransactionEntity.EXPENSE,

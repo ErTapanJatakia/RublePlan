@@ -67,4 +67,6 @@
     <string name="operation_not_completed">This item may have changed or reached its limit. Refresh the screen and try again.</string>
     <string name="category_budget_usage_accessibility">%1$s budget usage: %2$d percent</string>
     <string name="savings_progress_accessibility">%1$s savings progress: %2$d percent saved</string>
+    <string name="legacy_duplicate_budgets_notice">%1$d older duplicate budget entry/entries are retained in storage. The newest entry for each category is shown.</string>
+    <string name="legacy_duplicate_budgets_accessibility">%1$d legacy duplicate budget entries are retained and not shown as separate categories.</string>
 </resources>

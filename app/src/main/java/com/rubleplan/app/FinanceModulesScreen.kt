@@ -67,23 +67,31 @@ fun FinanceModulesScreen(viewModel: ModulesViewModel, modifier: Modifier = Modif
 private fun BudgetItems(vm: ModulesViewModel) {
     val items by vm.budgets.collectAsStateWithLifecycle()
     val transactions by vm.transactions.collectAsStateWithLifecycle()
-    val summaries = remember(items, transactions) {
-        items.map { budget ->
-            val spent = transactions.asSequence().filter { transaction ->
-                transaction.type == TransactionEntity.EXPENSE &&
-                    transaction.category.equals(budget.category, ignoreCase = true) &&
-                    Instant.ofEpochMilli(transaction.occurredAtEpochMillis)
-                        .atZone(ZoneId.systemDefault()).toLocalDate().toString().startsWith(budget.monthKey)
-            }.map { it.amountMinor }.asIterable().let(FinanceCalculations::sumMinorUnits)
-            budget to spent
+    val displayBudgets = remember(items) { FinanceCalculations.canonicalBudgetsForDisplay(items) }
+    val hiddenLegacyDuplicateCount = remember(items) { FinanceCalculations.legacyDuplicateBudgetRowCount(items) }
+    val summaries = remember(displayBudgets, transactions) {
+        displayBudgets.map { budget ->
+            budget to FinanceCalculations.budgetCategorySpentMinor(budget, transactions, ZoneId.systemDefault())
         }
     }
-    val totalLimit = FinanceCalculations.sumMinorUnits(summaries.map { it.first.limitMinor })
-    val totalSpent = FinanceCalculations.budgetOverviewSpentMinor(items, transactions, ZoneId.systemDefault())
+    val totalLimit = FinanceCalculations.sumMinorUnits(displayBudgets.map { it.limitMinor })
+    val totalSpent = FinanceCalculations.budgetOverviewSpentMinor(displayBudgets, transactions, ZoneId.systemDefault())
     val totalRemaining = FinanceCalculations.remainingBudget(totalLimit, totalSpent)
 
     if (items.isEmpty()) Text(stringResource(R.string.no_budgets))
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (hiddenLegacyDuplicateCount > 0) {
+            item(key = "legacy-budget-duplicates") {
+                Text(
+                    stringResource(R.string.legacy_duplicate_budgets_notice, hiddenLegacyDuplicateCount),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.fillMaxWidth().semantics {
+                        contentDescription = stringResource(R.string.legacy_duplicate_budgets_accessibility, hiddenLegacyDuplicateCount)
+                    }
+                )
+            }
+        }
         if (summaries.isNotEmpty()) {
             item(key = "budget-overview") {
                 Card(Modifier.fillMaxWidth()) {
