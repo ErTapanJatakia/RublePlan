@@ -106,9 +106,13 @@ class ModulesViewModel(
                 if (dueKey in processedRecurringDueKeys) return@withLock
                 try {
                     if (!item.isActive) return@withLock
-                    val due = LocalDate.ofEpochDay(item.nextDueEpochDay)
+                    val due = FinanceCalculations.safeLocalDate(item.nextDueEpochDay)
+                    if (due == null) {
+                        _messages.tryEmit(R.string.operation_not_completed)
+                        return@withLock
+                    }
                     val todayEpochDay = LocalDate.now().toEpochDay()
-                    if (!FinanceCalculations.isDueOnOrBeforeToday(item.nextDueEpochDay, todayEpochDay)) {
+                    if (due.isAfter(LocalDate.ofEpochDay(todayEpochDay))) {
                         _messages.tryEmit(R.string.operation_not_completed)
                         return@withLock
                     }

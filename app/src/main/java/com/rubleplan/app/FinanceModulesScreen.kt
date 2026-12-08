@@ -202,7 +202,8 @@ private fun RecurringItems(vm: ModulesViewModel) {
                         TextButton(
                             onClick = { vm.markRecurringPaid(item) },
                             enabled = item.isActive &&
-                                FinanceCalculations.isDueOnOrBeforeToday(item.nextDueEpochDay, LocalDate.now().toEpochDay()) &&
+                                dueDate != null &&
+                                !dueDate.isAfter(today) &&
                                 FinanceCalculations.nextDueEpochDay(item.nextDueEpochDay, item.frequency) != null
                         ) { Text(stringResource(R.string.mark_paid)) }
                         TextButton(onClick = { pendingDelete = item }) { Text(stringResource(R.string.delete)) }
