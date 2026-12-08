@@ -5,6 +5,7 @@ import com.rubleplan.app.data.RecurringPaymentEntity
 import com.rubleplan.app.data.SavingsGoalEntity
 import java.time.LocalDate
 import java.math.BigDecimal
+import java.math.BigInteger
 import java.math.RoundingMode
 
 object FinanceCalculations {
@@ -17,7 +18,24 @@ object FinanceCalculations {
         return amount?.takeIf { it > 0L }
     }
 
-    fun remainingBudget(limitMinor: Long, spentMinor: Long): Long = limitMinor - spentMinor
+    fun addMinorUnits(left: Long, right: Long): Long =
+        BigInteger.valueOf(left).add(BigInteger.valueOf(right)).toLongSaturated()
+
+    fun subtractMinorUnits(left: Long, right: Long): Long =
+        BigInteger.valueOf(left).subtract(BigInteger.valueOf(right)).toLongSaturated()
+
+    fun sumMinorUnits(values: Iterable<Long>): Long =
+        values.fold(BigInteger.ZERO) { total, value -> total.add(BigInteger.valueOf(value)) }
+            .toLongSaturated()
+
+    fun remainingBudget(limitMinor: Long, spentMinor: Long): Long =
+        subtractMinorUnits(limitMinor, spentMinor)
+
+    private fun BigInteger.toLongSaturated(): Long = when {
+        this > BigInteger.valueOf(Long.MAX_VALUE) -> Long.MAX_VALUE
+        this < BigInteger.valueOf(Long.MIN_VALUE) -> Long.MIN_VALUE
+        else -> toLong()
+    }
 
     fun budgetUsagePercent(limitMinor: Long, spentMinor: Long): Int {
         if (limitMinor <= 0L) return 0
