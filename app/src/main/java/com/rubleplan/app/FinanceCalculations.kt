@@ -104,17 +104,20 @@ object FinanceCalculations {
         else -> toLong()
     }
 
-    fun budgetUsagePercent(limitMinor: Long, spentMinor: Long): Int {
-        if (limitMinor <= 0L) return 0
-        return ((spentMinor.coerceAtLeast(0).toDouble() / limitMinor.toDouble()) * 100)
-            .toInt().coerceAtMost(100)
+    private fun boundedPercent(part: Long, whole: Long): Int {
+        if (whole <= 0L) return 0
+        return BigInteger.valueOf(part.coerceAtLeast(0L))
+            .multiply(BigInteger.valueOf(100L))
+            .divide(BigInteger.valueOf(whole))
+            .coerceAtMost(BigInteger.valueOf(100L))
+            .toInt()
     }
 
-    fun savingsProgress(goal: SavingsGoalEntity): Int {
-        if (goal.targetMinor <= 0L) return 0
-        return ((goal.savedMinor.coerceAtLeast(0).toDouble() / goal.targetMinor.toDouble()) * 100)
-            .toInt().coerceAtMost(100)
-    }
+    fun budgetUsagePercent(limitMinor: Long, spentMinor: Long): Int =
+        boundedPercent(spentMinor, limitMinor)
+
+    fun savingsProgress(goal: SavingsGoalEntity): Int =
+        boundedPercent(goal.savedMinor, goal.targetMinor)
 
     fun isOverBudget(limitMinor: Long, spentMinor: Long): Boolean =
         limitMinor >= 0L && spentMinor > limitMinor
@@ -122,21 +125,46 @@ object FinanceCalculations {
     fun isDueOnOrBeforeToday(dueEpochDay: Long, todayEpochDay: Long): Boolean =
         dueEpochDay <= todayEpochDay
 
-    fun nextDueEpochDay(currentDueEpochDay: Long, frequency: String): Long? {
+    fun nextDueEpochDay(currentDueEpochDay: Long, frequency: String): Long? = runCatching {
         val dueDate = LocalDate.ofEpochDay(currentDueEpochDay)
-        return when (frequency) {
+        when (frequency) {
             RecurringPaymentEntity.WEEKLY -> dueDate.plusWeeks(1).toEpochDay()
             RecurringPaymentEntity.MONTHLY -> dueDate.plusMonths(1).toEpochDay()
             RecurringPaymentEntity.YEARLY -> dueDate.plusYears(1).toEpochDay()
             else -> null
         }
-    }
+    }.getOrNull()
 
-    fun nextFutureDueEpochDay(currentDueEpochDay: Long, frequency: String, todayEpochDay: Long): Long? {
-        var nextDue = nextDueEpochDay(currentDueEpochDay, frequency) ?: return null
-        while (nextDue <= todayEpochDay) {
-            nextDue = nextDueEpochDay(nextDue, frequency) ?: return null
-        }
-        return nextDue
-    }
+    /**
+     * Finds the first scheduled occurrence after today without iterating through every
+     * missed payment. Monthly/yearly calculations anchor to the first advanced date,
+     * preserving sequential month-end clamping (for example Jan 31 -> Feb 28 -> Mar 28).
+     */
+    fun nextFutureDueEpochDay(currentDueEpochDay: Long, frequency: String, todayEpochDay: Long): Long? =
+        runCatching {
+            val firstNext = nextDueEpochDay(currentDueEpochDay, frequency) ?: return null
+            if (firstNext > todayEpochDay) return firstNext
+            val nextDate = LocalDate.ofEpochDay(firstNext)
+            val today = LocalDate.ofEpochDay(todayEpochDay)
+            when (frequency) {
+                RecurringPaymentEntity.WEEKLY -> {
+                    val missedDays = todayEpochDay - firstNext
+                    val intervals = missedDays / 7L + 1L
+                    Math.addExact(firstNext, Math.multiplyExact(intervals, 7L))
+                }
+                RecurringPaymentEntity.MONTHLY -> {
+                    val months = java.time.temporal.ChronoUnit.MONTHS.between(
+                        java.time.YearMonth.from(nextDate), java.time.YearMonth.from(today)
+                    )
+                    val candidate = nextDate.plusMonths(months)
+                    (if (candidate.isAfter(today)) candidate else candidate.plusMonths(1)).toEpochDay()
+                }
+                RecurringPaymentEntity.YEARLY -> {
+                    val years = (today.year - nextDate.year).toLong()
+                    val candidate = nextDate.plusYears(years)
+                    (if (candidate.isAfter(today)) candidate else candidate.plusYears(1)).toEpochDay()
+                }
+                else -> null
+            }
+        }.getOrNull()
 }

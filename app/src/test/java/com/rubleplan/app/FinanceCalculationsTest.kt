@@ -182,6 +182,32 @@ class FinanceCalculationsTest {
         assertTrue(FinanceCalculations.nextFutureDueEpochDay(overdueMonthlyDue, "UNKNOWN", today) == null)
     }
 
+    @Test fun recurringCatchUpIsBoundedForVeryOldSchedules() {
+        val oldMonthlyDue = LocalDate.of(1900, 1, 31).toEpochDay()
+        val today = LocalDate.of(2026, 12, 31).toEpochDay()
+        assertEquals(LocalDate.of(2027, 1, 28).toEpochDay(),
+            FinanceCalculations.nextFutureDueEpochDay(oldMonthlyDue, RecurringPaymentEntity.MONTHLY, today))
+
+        val oldWeeklyDue = LocalDate.of(1900, 1, 1).toEpochDay()
+        assertEquals(LocalDate.of(2027, 1, 5).toEpochDay(),
+            FinanceCalculations.nextFutureDueEpochDay(oldWeeklyDue, RecurringPaymentEntity.WEEKLY, today))
+    }
+
+    @Test fun recurringDateCalculationsRejectOutOfRangeEpochDaysSafely() {
+        assertTrue(FinanceCalculations.nextDueEpochDay(Long.MAX_VALUE, RecurringPaymentEntity.MONTHLY) == null)
+        assertTrue(FinanceCalculations.nextFutureDueEpochDay(
+            Long.MIN_VALUE, RecurringPaymentEntity.WEEKLY, LocalDate.now().toEpochDay()
+        ) == null)
+    }
+
+    @Test fun percentageCalculationsRemainAccurateAtLongBoundaries() {
+        assertEquals(99, FinanceCalculations.budgetUsagePercent(Long.MAX_VALUE, Long.MAX_VALUE - 1L))
+        assertEquals(100, FinanceCalculations.budgetUsagePercent(Long.MAX_VALUE, Long.MAX_VALUE))
+        assertEquals(99, FinanceCalculations.savingsProgress(
+            SavingsGoalEntity(title = "Boundary", targetMinor = Long.MAX_VALUE, savedMinor = Long.MAX_VALUE - 1L)
+        ))
+    }
+
     @Test fun moneyParserHandlesDecimalSeparatorsAndRounding() {
         assertEquals(1234L, FinanceCalculations.parseMoneyToMinorUnits("12.34"))
         assertEquals(125L, FinanceCalculations.parseMoneyToMinorUnits("1,25"))
