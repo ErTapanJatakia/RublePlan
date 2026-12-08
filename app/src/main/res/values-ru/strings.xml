@@ -65,4 +65,6 @@
     <string name="budget_usage_accessibility">Использовано бюджета: %1$d процентов</string>
     <string name="operation_failed">Не удалось выполнить операцию. Существующие данные сохранены. Повторите попытку.</string>
     <string name="operation_not_completed">Элемент мог измениться или достичь лимита. Обновите экран и повторите попытку.</string>
+    <string name="category_budget_usage_accessibility">Использование бюджета «%1$s»: %2$d процентов</string>
+    <string name="savings_progress_accessibility">Прогресс накопления «%1$s»: сохранено %2$d процентов</string>
 </resources>

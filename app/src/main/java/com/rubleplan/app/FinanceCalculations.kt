@@ -11,6 +11,15 @@ import java.math.RoundingMode
 object FinanceCalculations {
     fun monthKey(date: LocalDate): String = date.toString().take(7)
 
+    /** Move a dashboard that was following the current month forward on resume,
+     * while preserving deliberate navigation to a historical month. */
+    fun dashboardMonthAfterResume(
+        selectedMonth: java.time.YearMonth,
+        previouslyCurrentMonth: java.time.YearMonth,
+        currentMonth: java.time.YearMonth
+    ): java.time.YearMonth =
+        if (selectedMonth == previouslyCurrentMonth) currentMonth else selectedMonth
+
     fun parseMoneyToMinorUnits(value: String): Long? {
         val amount = value.trim().replace(',', '.').toBigDecimalOrNull()
             ?.takeIf { it > BigDecimal.ZERO }

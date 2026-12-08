@@ -38,6 +38,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,9 +52,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewModelScope
 import com.rubleplan.app.data.RublePlanDatabase
 import com.rubleplan.app.data.TransactionEntity
@@ -153,6 +157,23 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel
     var showPlanning by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<TransactionEntity?>(null) }
     var selectedMonth by remember { mutableStateOf(YearMonth.now()) }
+    var lastObservedCurrentMonth by remember { mutableStateOf(YearMonth.now()) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val currentMonth = YearMonth.now()
+                selectedMonth = FinanceCalculations.dashboardMonthAfterResume(
+                    selectedMonth = selectedMonth,
+                    previouslyCurrentMonth = lastObservedCurrentMonth,
+                    currentMonth = currentMonth
+                )
+                lastObservedCurrentMonth = currentMonth
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val visibleTransactions = transactions.filter { transaction ->
         val transactionMonth = java.time.Instant.ofEpochMilli(transaction.occurredAtEpochMillis)
             .atZone(java.time.ZoneId.systemDefault()).toLocalDate().let { YearMonth.from(it) }
@@ -192,7 +213,7 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel
                     ) {
                         TextButton(onClick = { selectedMonth = selectedMonth.minusMonths(1) }, modifier = Modifier.semantics { contentDescription = context.getString(R.string.previous_month) }) { Text("‹") }
                         Text(
-                            selectedMonth.format(java.time.format.DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())),
+                            selectedMonth.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )

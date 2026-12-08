@@ -65,4 +65,6 @@
     <string name="budget_usage_accessibility">Budget usage: %1$d percent</string>
     <string name="operation_failed">Could not complete the operation. Your existing data has been kept. Please try again.</string>
     <string name="operation_not_completed">This item may have changed or reached its limit. Refresh the screen and try again.</string>
+    <string name="category_budget_usage_accessibility">%1$s budget usage: %2$d percent</string>
+    <string name="savings_progress_accessibility">%1$s savings progress: %2$d percent saved</string>
 </resources>

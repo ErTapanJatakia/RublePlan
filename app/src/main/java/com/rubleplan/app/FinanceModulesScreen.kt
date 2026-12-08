@@ -121,9 +121,12 @@ private fun BudgetItems(vm: ModulesViewModel) {
                             stringResource(R.string.remaining_rub, formatRub(remaining)),
                             color = if (overBudget) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                         )
+                        val categoryUsageDescription = stringResource(R.string.category_budget_usage_accessibility, item.category, usage)
                         LinearProgressIndicator(
                             progress = { usage / 100f },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().semantics {
+                                contentDescription = categoryUsageDescription
+                            }
                         )
                         Text(
                             stringResource(if (overBudget) R.string.budget_over_limit else R.string.budget_on_track, usage),
@@ -187,8 +190,15 @@ private fun SavingsItems(vm: ModulesViewModel) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(goal.title, style = MaterialTheme.typography.titleMedium)
                     Text(formatRub(goal.savedMinor) + " / " + formatRub(goal.targetMinor))
-                    val progress = FinanceCalculations.savingsProgress(goal) / 100f
-                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                    val progressPercent = FinanceCalculations.savingsProgress(goal)
+                    val progress = progressPercent / 100f
+                    val progressDescription = stringResource(R.string.savings_progress_accessibility, goal.title, progressPercent)
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.fillMaxWidth().semantics {
+                            contentDescription = progressDescription
+                        }
+                    )
                     Text(if (goal.savedMinor >= goal.targetMinor) stringResource(R.string.goal_reached) else
                         stringResource(R.string.remaining_amount_rub, formatRub(FinanceCalculations.subtractMinorUnits(goal.targetMinor, goal.savedMinor).coerceAtLeast(0))))
                     TextButton(onClick = { selectedGoal = goal }, enabled = goal.savedMinor < goal.targetMinor) {

@@ -13,6 +13,15 @@ class FinanceCalculationsTest {
         assertEquals("2027-01", FinanceCalculations.monthKey(LocalDate.of(2027, 1, 1)))
     }
 
+    @Test fun dashboardMonthRefreshFollowsCurrentMonthButPreservesHistoricalSelection() {
+        val december = java.time.YearMonth.of(2026, 12)
+        val january = java.time.YearMonth.of(2027, 1)
+        val november = java.time.YearMonth.of(2026, 11)
+        assertEquals(january, FinanceCalculations.dashboardMonthAfterResume(december, december, january))
+        assertEquals(november, FinanceCalculations.dashboardMonthAfterResume(november, december, january))
+        assertEquals(january, FinanceCalculations.dashboardMonthAfterResume(january, january, january))
+    }
+
     @Test fun budgetRemainingCanBeNegative() {
         assertEquals(-250L, FinanceCalculations.remainingBudget(1000L, 1250L))
     }
