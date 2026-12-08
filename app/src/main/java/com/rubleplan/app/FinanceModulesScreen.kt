@@ -74,12 +74,12 @@ private fun BudgetItems(vm: ModulesViewModel) {
                     transaction.category.equals(budget.category, ignoreCase = true) &&
                     Instant.ofEpochMilli(transaction.occurredAtEpochMillis)
                         .atZone(ZoneId.systemDefault()).toLocalDate().toString().startsWith(budget.monthKey)
-            }.sumOf { it.amountMinor }
+            }.map { it.amountMinor }.asIterable().let(FinanceCalculations::sumMinorUnits)
             budget to spent
         }
     }
-    val totalLimit = summaries.sumOf { it.first.limitMinor }
-    val totalSpent = summaries.sumOf { it.second }
+    val totalLimit = FinanceCalculations.sumMinorUnits(summaries.map { it.first.limitMinor })
+    val totalSpent = FinanceCalculations.sumMinorUnits(summaries.map { it.second })
     val totalRemaining = FinanceCalculations.remainingBudget(totalLimit, totalSpent)
 
     if (items.isEmpty()) Text(stringResource(R.string.no_budgets))
@@ -190,7 +190,7 @@ private fun SavingsItems(vm: ModulesViewModel) {
                     val progress = if (goal.targetMinor > 0) (goal.savedMinor.toFloat() / goal.targetMinor).coerceIn(0f, 1f) else 0f
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                     Text(if (goal.savedMinor >= goal.targetMinor) stringResource(R.string.goal_reached) else
-                        stringResource(R.string.remaining_amount_rub, formatRub((goal.targetMinor - goal.savedMinor).coerceAtLeast(0))))
+                        stringResource(R.string.remaining_amount_rub, formatRub(FinanceCalculations.subtractMinorUnits(goal.targetMinor, goal.savedMinor).coerceAtLeast(0))))
                     TextButton(onClick = { selectedGoal = goal }, enabled = goal.savedMinor < goal.targetMinor) {
                         Text(stringResource(R.string.add_contribution))
                     }
