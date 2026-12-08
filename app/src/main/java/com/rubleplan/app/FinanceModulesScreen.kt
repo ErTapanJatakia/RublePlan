@@ -20,7 +20,10 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -281,7 +284,13 @@ private fun RecurringEntryDialog(close: () -> Unit, save: (String, String, Strin
                 RecurringPaymentEntity.MONTHLY to stringResource(R.string.frequency_monthly),
                 RecurringPaymentEntity.YEARLY to stringResource(R.string.frequency_yearly)
             ).forEach { (value, label) ->
-                TextButton(onClick = { frequency = value }) {
+                TextButton(
+                    onClick = { frequency = value },
+                    modifier = Modifier.semantics {
+                        selected = frequency == value
+                        role = Role.RadioButton
+                    }
+                ) {
                     Text(if (frequency == value) "✓ $label" else label)
                 }
             }

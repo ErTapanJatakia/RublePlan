@@ -69,6 +69,17 @@ class FinanceCalculationsTest {
         assertEquals(4L, oldest.id)
     }
 
+    @Test fun budgetCategorySpendingUsesSelectedTimezoneAtMonthBoundary() {
+        val instant = java.time.Instant.parse("2026-01-31T20:00:00Z").toEpochMilli()
+        val transaction = TransactionEntity(
+            title = "Boundary", amountMinor = 500L, type = TransactionEntity.EXPENSE,
+            category = "Food", occurredAtEpochMillis = instant
+        )
+        val februaryBudget = BudgetEntity(id = 2, category = "Food", monthKey = "2026-02", limitMinor = 2_000L)
+        assertEquals(0L, FinanceCalculations.budgetCategorySpentMinor(februaryBudget, listOf(transaction), ZoneId.of("UTC")))
+        assertEquals(500L, FinanceCalculations.budgetCategorySpentMinor(februaryBudget, listOf(transaction), ZoneId.of("Asia/Kolkata")))
+    }
+
     @Test fun categoryBudgetSpendingMatchesTrimmedCategoryAndExactMonth() {
         val zone = ZoneId.of("UTC")
         val budget = BudgetEntity(id = 1, category = " Food ", monthKey = "2026-01", limitMinor = 10_000L)
