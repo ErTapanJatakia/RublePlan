@@ -15,7 +15,7 @@ class FinanceCalculationsTest {
         assertEquals("Rent", FinanceCalculations.normalizeRequiredText("  Rent  ", 80))
         assertEquals(null, FinanceCalculations.normalizeRequiredText("   ", 80))
         assertEquals(null, FinanceCalculations.normalizeRequiredText("x".repeat(81), 80))
-        assertEquals(null, FinanceCalculations.normalizeRequiredText("Rent\\nTransfer", 80))
+        assertEquals(null, FinanceCalculations.normalizeRequiredText("Rent\nTransfer", 80))
         assertEquals("Квартира", FinanceCalculations.normalizeRequiredText(" Квартира ", 40))
         assertEquals(null, FinanceCalculations.normalizeRequiredText("Name", 0))
     }
