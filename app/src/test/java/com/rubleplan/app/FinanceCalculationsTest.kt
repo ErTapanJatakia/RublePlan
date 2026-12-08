@@ -189,7 +189,7 @@ class FinanceCalculationsTest {
             FinanceCalculations.nextFutureDueEpochDay(oldMonthlyDue, RecurringPaymentEntity.MONTHLY, today))
 
         val oldWeeklyDue = LocalDate.of(1900, 1, 1).toEpochDay()
-        assertEquals(LocalDate.of(2027, 1, 5).toEpochDay(),
+        assertEquals(LocalDate.of(2027, 1, 4).toEpochDay(),
             FinanceCalculations.nextFutureDueEpochDay(oldWeeklyDue, RecurringPaymentEntity.WEEKLY, today))
     }
 
