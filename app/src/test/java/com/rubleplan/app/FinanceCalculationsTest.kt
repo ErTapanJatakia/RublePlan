@@ -200,6 +200,14 @@ class FinanceCalculationsTest {
         ) == null)
     }
 
+    @Test fun invalidPersistedRecurringDateCanBePresentedWithoutCrashing() {
+        assertTrue(FinanceCalculations.safeLocalDate(Long.MAX_VALUE) == null)
+        assertTrue(FinanceCalculations.safeLocalDate(Long.MIN_VALUE) == null)
+        assertEquals(LocalDate.of(2026, 12, 8), FinanceCalculations.safeLocalDate(
+            LocalDate.of(2026, 12, 8).toEpochDay()
+        ))
+    }
+
     @Test fun percentageCalculationsRemainAccurateAtLongBoundaries() {
         assertEquals(99, FinanceCalculations.budgetUsagePercent(Long.MAX_VALUE, Long.MAX_VALUE - 1L))
         assertEquals(100, FinanceCalculations.budgetUsagePercent(Long.MAX_VALUE, Long.MAX_VALUE))

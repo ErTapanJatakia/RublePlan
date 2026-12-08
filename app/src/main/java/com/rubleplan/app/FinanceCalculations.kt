@@ -125,6 +125,9 @@ object FinanceCalculations {
     fun isDueOnOrBeforeToday(dueEpochDay: Long, todayEpochDay: Long): Boolean =
         dueEpochDay <= todayEpochDay
 
+    fun safeLocalDate(epochDay: Long): LocalDate? =
+        runCatching { LocalDate.ofEpochDay(epochDay) }.getOrNull()
+
     fun nextDueEpochDay(currentDueEpochDay: Long, frequency: String): Long? = runCatching {
         val dueDate = LocalDate.ofEpochDay(currentDueEpochDay)
         when (frequency) {

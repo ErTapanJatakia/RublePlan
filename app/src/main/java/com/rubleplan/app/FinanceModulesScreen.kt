@@ -182,13 +182,21 @@ private fun RecurringItems(vm: ModulesViewModel) {
                             else -> stringResource(R.string.frequency_unknown)
                         }
                         Text(item.category + " • " + frequencyLabel + " • " + formatRub(item.amountMinor))
-                        val dueDate = LocalDate.ofEpochDay(item.nextDueEpochDay)
-                        val localizedDueDate = dueDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault()))
-                        Text(when {
-                            dueDate.isBefore(LocalDate.now()) -> stringResource(R.string.due_overdue, localizedDueDate)
-                            dueDate.isEqual(LocalDate.now()) -> stringResource(R.string.due_today, localizedDueDate)
-                            else -> stringResource(R.string.due_date, localizedDueDate)
-                        }, color = if (dueDate.isBefore(LocalDate.now())) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                        val dueDate = FinanceCalculations.safeLocalDate(item.nextDueEpochDay)
+                        val today = LocalDate.now()
+                        val localizedDueDate = dueDate?.format(
+                            DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault())
+                        )
+                        Text(
+                            when {
+                                dueDate == null -> stringResource(R.string.due_date_unavailable)
+                                dueDate.isBefore(today) -> stringResource(R.string.due_overdue, localizedDueDate!!)
+                                dueDate.isEqual(today) -> stringResource(R.string.due_today, localizedDueDate!!)
+                                else -> stringResource(R.string.due_date, localizedDueDate!!)
+                            },
+                            color = if (dueDate == null || dueDate.isBefore(today)) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     Column {
                         TextButton(
