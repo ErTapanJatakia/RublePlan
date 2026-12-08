@@ -12,13 +12,13 @@ RublePlan is a clean-room native Android implementation informed by selected con
 
 - Native Android application (Kotlin, Jetpack Compose).
 - Local-first financial records using Room / SQLite.
-- Income and expense entries with category, note and date.
+- Income and expense entries with description, amount, category and transaction date.
 - Monthly category budgets with live spend and remaining-limit calculations.
 - Recurring payment schedules (weekly, monthly, yearly) with mark-paid date advancement.
 - Savings goals with progress tracking and quick contributions.
 - Income/expense ledger and net balance.
 - Russian (ru-RU) and English (en-IN) interfaces.
-- Phone and tablet responsive layouts.
+- Adaptive phone and tablet layouts with a centered large-screen content width.
 - No account, analytics, advertising, cloud sync or paid API dependency.
 
 ## Future roadmap
@@ -38,7 +38,7 @@ RublePlan is a clean-room native Android implementation informed by selected con
 
 ## Build
 
-The project uses Gradle and the Android Gradle Plugin. GitHub Actions builds the debug APK and runs local unit tests. A secret-gated signed release APK task is configured using the four repository Actions secrets documented in `docs/RELEASE-SIGNING.md`. A signed artifact is not considered verified until CI produces it and its APK signature is checked. Full ru-RU/en-IN resource localization and tablet layout refinement remain release tasks.
+The project uses Gradle and the Android Gradle Plugin. GitHub Actions runs unit tests, assembles the debug APK, and—when the four repository signing secrets are present—assembles and verifies the signed release APK. The current implementation includes English (en-IN) and Russian (ru-RU) resources, adaptive layouts, Room persistence and explicit database migration. Final release readiness still requires comprehensive device acceptance, a final regression review and RuStore listing/submission preparation.
 
 ## License
 
