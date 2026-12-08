@@ -45,6 +45,11 @@ import java.util.Locale
 fun FinanceModulesScreen(viewModel: ModulesViewModel, modifier: Modifier = Modifier) {
     var tab by remember { mutableIntStateOf(0) }
     var showDialog by remember { mutableStateOf(false) }
+    val addActionLabel = when (tab) {
+        0 -> stringResource(R.string.add_budget)
+        1 -> stringResource(R.string.add_recurring_payment)
+        else -> stringResource(R.string.add_savings_goal)
+    }
     Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.planning), style = MaterialTheme.typography.headlineMedium)
         TabRow(selectedTabIndex = tab) {
@@ -52,7 +57,7 @@ fun FinanceModulesScreen(viewModel: ModulesViewModel, modifier: Modifier = Modif
                 Tab(selected = tab == index, onClick = { tab = index }, text = { Text(label) })
             }
         }
-        Button(onClick = { showDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_item)) }
+        Button(onClick = { showDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(addActionLabel) }
         when (tab) {
             0 -> BudgetItems(viewModel)
             1 -> RecurringItems(viewModel)
@@ -150,7 +155,11 @@ private fun BudgetItems(vm: ModulesViewModel) {
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
-                    TextButton(onClick = { pendingDelete = item }) { Text(stringResource(R.string.delete)) }
+                    val deleteDescription = stringResource(R.string.delete_budget_accessibility, item.category)
+                    TextButton(
+                        onClick = { pendingDelete = item },
+                        modifier = Modifier.semantics { contentDescription = deleteDescription }
+                    ) { Text(stringResource(R.string.delete)) }
                 }
             }
         }
@@ -200,14 +209,20 @@ private fun RecurringItems(vm: ModulesViewModel) {
                         )
                     }
                     Column {
+                        val markPaidDescription = stringResource(R.string.mark_recurring_paid_accessibility, item.title)
+                        val deleteDescription = stringResource(R.string.delete_recurring_accessibility, item.title)
                         TextButton(
                             onClick = { vm.markRecurringPaid(item) },
                             enabled = item.isActive &&
                                 dueDate != null &&
                                 !dueDate.isAfter(today) &&
-                                FinanceCalculations.nextDueEpochDay(item.nextDueEpochDay, item.frequency) != null
+                                FinanceCalculations.nextDueEpochDay(item.nextDueEpochDay, item.frequency) != null,
+                            modifier = Modifier.semantics { contentDescription = markPaidDescription }
                         ) { Text(stringResource(R.string.mark_paid)) }
-                        TextButton(onClick = { pendingDelete = item }) { Text(stringResource(R.string.delete)) }
+                        TextButton(
+                            onClick = { pendingDelete = item },
+                            modifier = Modifier.semantics { contentDescription = deleteDescription }
+                        ) { Text(stringResource(R.string.delete)) }
                     }
                 }
             }
@@ -245,10 +260,17 @@ private fun SavingsItems(vm: ModulesViewModel) {
                     )
                     Text(if (goal.savedMinor >= goal.targetMinor) stringResource(R.string.goal_reached) else
                         stringResource(R.string.remaining_amount_rub, formatRub(FinanceCalculations.subtractMinorUnits(goal.targetMinor, goal.savedMinor).coerceAtLeast(0))))
-                    TextButton(onClick = { selectedGoal = goal }, enabled = goal.savedMinor < goal.targetMinor) {
-                        Text(stringResource(R.string.add_contribution))
-                    }
-                    TextButton(onClick = { pendingDelete = goal }) { Text(stringResource(R.string.delete)) }
+                    val addContributionDescription = stringResource(R.string.add_contribution_for_goal_accessibility, goal.title)
+                    val deleteDescription = stringResource(R.string.delete_savings_goal_accessibility, goal.title)
+                    TextButton(
+                        onClick = { selectedGoal = goal },
+                        enabled = goal.savedMinor < goal.targetMinor,
+                        modifier = Modifier.semantics { contentDescription = addContributionDescription }
+                    ) { Text(stringResource(R.string.add_contribution)) }
+                    TextButton(
+                        onClick = { pendingDelete = goal },
+                        modifier = Modifier.semantics { contentDescription = deleteDescription }
+                    ) { Text(stringResource(R.string.delete)) }
                 }
             }
         }
@@ -313,7 +335,7 @@ private fun ContributionDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { save(amount) }, enabled = validMoney(amount)) { Text(stringResource(R.string.add_item)) }
+            Button(onClick = { save(amount) }, enabled = validMoney(amount)) { Text(stringResource(R.string.add_contribution)) }
         },
         dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.cancel)) } }
     )

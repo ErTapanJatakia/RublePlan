@@ -74,4 +74,13 @@
     <string name="legacy_duplicate_budgets_accessibility">Сохранено старых повторяющихся записей бюджета: %1$d. Они не отображаются как отдельные категории.</string>
     <string name="delete_item_title">Удалить этот элемент?</string>
     <string name="delete_item_confirmation">«%1$s» будет безвозвратно удалён с этого устройства.</string>
+    <string name="add_budget">Добавить бюджет</string>
+    <string name="add_recurring_payment">Добавить регулярный платёж</string>
+    <string name="add_savings_goal">Добавить цель накопления</string>
+    <string name="delete_budget_accessibility">Удалить бюджет категории «%1$s»</string>
+    <string name="mark_recurring_paid_accessibility">Отметить регулярный платёж «%1$s» как оплаченный</string>
+    <string name="delete_recurring_accessibility">Удалить регулярный платёж «%1$s»</string>
+    <string name="add_contribution_for_goal_accessibility">Добавить взнос в цель накопления «%1$s»</string>
+    <string name="delete_savings_goal_accessibility">Удалить цель накопления «%1$s»</string>
+    <string name="delete_transaction_accessibility">Удалить операцию: %1$s</string>
 </resources>

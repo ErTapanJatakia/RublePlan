@@ -74,4 +74,13 @@
     <string name="legacy_duplicate_budgets_accessibility">%1$d legacy duplicate budget entries are retained and not shown as separate categories.</string>
     <string name="delete_item_title">Delete this item?</string>
     <string name="delete_item_confirmation">“%1$s” will be permanently deleted from this device.</string>
+    <string name="add_budget">Add budget</string>
+    <string name="add_recurring_payment">Add recurring payment</string>
+    <string name="add_savings_goal">Add savings goal</string>
+    <string name="delete_budget_accessibility">Delete budget for %1$s</string>
+    <string name="mark_recurring_paid_accessibility">Mark recurring payment %1$s as paid</string>
+    <string name="delete_recurring_accessibility">Delete recurring payment %1$s</string>
+    <string name="add_contribution_for_goal_accessibility">Add contribution to savings goal %1$s</string>
+    <string name="delete_savings_goal_accessibility">Delete savings goal %1$s</string>
+    <string name="delete_transaction_accessibility">Delete transaction: %1$s</string>
 </resources>

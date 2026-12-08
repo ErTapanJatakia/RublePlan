@@ -334,7 +334,10 @@ private fun TransactionRow(transaction: TransactionEntity, onDelete: () -> Unit)
                 fontWeight = FontWeight.Bold
             )
             TextButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete_transaction))
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = stringResource(R.string.delete_transaction_accessibility, transaction.title)
+                )
             }
         }
     }
