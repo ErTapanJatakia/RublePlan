@@ -14,10 +14,6 @@ GRADLE = ROOT / "app/build.gradle.kts"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 
-def fail(message: str) -> None:
-    raise ValueError(message)
-
-
 def main() -> int:
     try:
         manifest_root = ET.parse(MANIFEST).getroot()
