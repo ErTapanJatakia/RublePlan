@@ -38,7 +38,7 @@ RublePlan is a clean-room native Android implementation informed by selected con
 
 ## Build
 
-The project uses Gradle and the Android Gradle Plugin. GitHub Actions runs unit tests, assembles the debug APK, and—when the four repository signing secrets are present—assembles and verifies the signed release APK. The current implementation includes English (en-IN) and Russian (ru-RU) resources, adaptive layouts, Room persistence and explicit database migration. Final release readiness still requires comprehensive device acceptance, a final regression review and RuStore listing/submission preparation.
+The project uses Gradle and the Android Gradle Plugin. GitHub Actions runs unit tests, assembles the debug APK, and—when the four repository signing secrets are present—assembles and verifies the signed release APK. The current implementation includes English (en-IN) and Russian (ru-RU) resources, adaptive layouts, Room persistence and explicit database migration. Release readiness is established through automated repository checks, unit tests, Android Lint, APK manifest verification, release signing verification and artifact inspection. Physical-device acceptance is not a sprint gate. RuStore listing preparation and submission remain separate release activities; no submission is performed automatically.
 
 ## License
 

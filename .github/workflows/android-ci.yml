@@ -41,8 +41,7 @@ jobs:
         run: gradle --no-daemon lint
       - name: Assemble debug APK
         run: gradle --no-daemon assembleDebug
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
+      - name: Verify merged debug APK manifest and release identity\n        run: python3 scripts/verify_apk_manifest.py app/build/outputs/apk/debug/app-debug.apk\n      - name: Upload debug APK\n        uses: actions/upload-artifact@v4
         with:
           name: rubleplan-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
@@ -60,6 +59,9 @@ jobs:
           else
             echo "Release signing secrets are not fully configured; signed release build skipped."
           fi
+      - name: Verify merged release APK manifest and release identity
+        if: ${{ hashFiles('app/build/outputs/apk/release/app-release.apk') != '' }}
+        run: python3 scripts/verify_apk_manifest.py app/build/outputs/apk/release/app-release.apk
       - name: Verify release APK signature and print certificate fingerprint
         if: ${{ hashFiles('app/build/outputs/apk/release/app-release.apk') != '' }}
         shell: bash
