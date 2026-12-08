@@ -69,4 +69,6 @@
     <string name="savings_progress_accessibility">%1$s savings progress: %2$d percent saved</string>
     <string name="legacy_duplicate_budgets_notice">%1$d older duplicate budget entry/entries are retained in storage. The newest entry for each category is shown.</string>
     <string name="legacy_duplicate_budgets_accessibility">%1$d legacy duplicate budget entries are retained and not shown as separate categories.</string>
+    <string name="delete_item_title">Delete this item?</string>
+    <string name="delete_item_confirmation">“%1$s” will be permanently deleted from this device.</string>
 </resources>

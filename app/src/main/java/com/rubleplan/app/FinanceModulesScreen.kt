@@ -30,7 +30,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rubleplan.app.data.BudgetEntity
 import com.rubleplan.app.data.RecurringPaymentEntity
+import com.rubleplan.app.data.SavingsGoalEntity
 import com.rubleplan.app.data.TransactionEntity
 import java.time.Instant
 import java.time.LocalDate
@@ -80,6 +82,7 @@ private fun BudgetItems(vm: ModulesViewModel) {
     val totalLimit = FinanceCalculations.sumMinorUnits(displayBudgets.map { it.limitMinor })
     val totalSpent = FinanceCalculations.budgetOverviewSpentMinor(displayBudgets, transactions, ZoneId.systemDefault())
     val totalRemaining = FinanceCalculations.remainingBudget(totalLimit, totalSpent)
+    var pendingDelete by remember { mutableStateOf<BudgetEntity?>(null) }
 
     if (items.isEmpty()) Text(stringResource(R.string.no_budgets))
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -147,16 +150,24 @@ private fun BudgetItems(vm: ModulesViewModel) {
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
-                    TextButton(onClick = { vm.deleteBudget(item) }) { Text(stringResource(R.string.delete)) }
+                    TextButton(onClick = { pendingDelete = item }) { Text(stringResource(R.string.delete)) }
                 }
             }
         }
+    }
+    pendingDelete?.let { item ->
+        DeleteItemConfirmationDialog(
+            itemName = item.category,
+            close = { pendingDelete = null },
+            confirm = { vm.deleteBudget(item); pendingDelete = null }
+        )
     }
 }
 
 @Composable
 private fun RecurringItems(vm: ModulesViewModel) {
     val items by vm.recurring.collectAsStateWithLifecycle()
+    var pendingDelete by remember { mutableStateOf<RecurringPaymentEntity?>(null) }
     if (items.isEmpty()) Text(stringResource(R.string.no_recurring))
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(items, key = { it.id }) { item ->
@@ -186,18 +197,26 @@ private fun RecurringItems(vm: ModulesViewModel) {
                                 FinanceCalculations.isDueOnOrBeforeToday(item.nextDueEpochDay, LocalDate.now().toEpochDay()) &&
                                 FinanceCalculations.nextDueEpochDay(item.nextDueEpochDay, item.frequency) != null
                         ) { Text(stringResource(R.string.mark_paid)) }
-                        TextButton(onClick = { vm.deleteRecurring(item) }) { Text(stringResource(R.string.delete)) }
+                        TextButton(onClick = { pendingDelete = item }) { Text(stringResource(R.string.delete)) }
                     }
                 }
             }
         }
+    }
+    pendingDelete?.let { item ->
+        DeleteItemConfirmationDialog(
+            itemName = item.title,
+            close = { pendingDelete = null },
+            confirm = { vm.deleteRecurring(item); pendingDelete = null }
+        )
     }
 }
 
 @Composable
 private fun SavingsItems(vm: ModulesViewModel) {
     val goals by vm.savings.collectAsStateWithLifecycle()
-    var selectedGoal by remember { mutableStateOf<com.rubleplan.app.data.SavingsGoalEntity?>(null) }
+    var selectedGoal by remember { mutableStateOf<SavingsGoalEntity?>(null) }
+    var pendingDelete by remember { mutableStateOf<SavingsGoalEntity?>(null) }
     if (goals.isEmpty()) Text(stringResource(R.string.no_savings))
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(goals, key = { it.id }) { goal ->
@@ -219,7 +238,7 @@ private fun SavingsItems(vm: ModulesViewModel) {
                     TextButton(onClick = { selectedGoal = goal }, enabled = goal.savedMinor < goal.targetMinor) {
                         Text(stringResource(R.string.add_contribution))
                     }
-                    TextButton(onClick = { vm.deleteSavings(goal) }) { Text(stringResource(R.string.delete)) }
+                    TextButton(onClick = { pendingDelete = goal }) { Text(stringResource(R.string.delete)) }
                 }
             }
         }
@@ -230,6 +249,35 @@ private fun SavingsItems(vm: ModulesViewModel) {
             selectedGoal = null
         }
     }
+    pendingDelete?.let { goal ->
+        DeleteItemConfirmationDialog(
+            itemName = goal.title,
+            close = { pendingDelete = null },
+            confirm = { vm.deleteSavings(goal); pendingDelete = null }
+        )
+    }
+}
+
+
+@Composable
+private fun DeleteItemConfirmationDialog(
+    itemName: String,
+    close: () -> Unit,
+    confirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(stringResource(R.string.delete_item_title)) },
+        text = { Text(stringResource(R.string.delete_item_confirmation, itemName)) },
+        confirmButton = {
+            TextButton(onClick = confirm) {
+                Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = close) { Text(stringResource(R.string.cancel)) }
+        }
+    )
 }
 
 @Composable

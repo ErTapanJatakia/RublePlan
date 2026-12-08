@@ -69,4 +69,6 @@
     <string name="savings_progress_accessibility">Прогресс накопления «%1$s»: сохранено %2$d процентов</string>
     <string name="legacy_duplicate_budgets_notice">Старые повторяющиеся записи бюджета (%1$d) сохранены в хранилище. Для каждой категории отображается самая новая запись.</string>
     <string name="legacy_duplicate_budgets_accessibility">Сохранено старых повторяющихся записей бюджета: %1$d. Они не отображаются как отдельные категории.</string>
+    <string name="delete_item_title">Удалить этот элемент?</string>
+    <string name="delete_item_confirmation">«%1$s» будет безвозвратно удалён с этого устройства.</string>
 </resources>
