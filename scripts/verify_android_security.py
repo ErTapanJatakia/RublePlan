@@ -70,7 +70,7 @@ def main() -> int:
         if len(exported_components) != 1 or len(launcher_components) != 1:
             errors.append("Exactly one exported launcher component is required")
 
-    target_sdk = re.search(r"targetSdk\\s*=\\s*(\\d+)", gradle_text)
+    target_sdk = re.search(r"targetSdk\s*=\s*(\d+)", gradle_text)
     if not target_sdk or int(target_sdk.group(1)) < 35:
         errors.append("targetSdk must be explicitly configured to 35 or higher")
 
