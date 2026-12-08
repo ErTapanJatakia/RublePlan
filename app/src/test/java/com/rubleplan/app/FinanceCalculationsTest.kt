@@ -8,6 +8,11 @@ import org.junit.Test
 import java.time.LocalDate
 
 class FinanceCalculationsTest {
+    @Test fun monthKeyTracksCalendarMonthAndYearBoundary() {
+        assertEquals("2026-12", FinanceCalculations.monthKey(LocalDate.of(2026, 12, 31)))
+        assertEquals("2027-01", FinanceCalculations.monthKey(LocalDate.of(2027, 1, 1)))
+    }
+
     @Test fun budgetRemainingCanBeNegative() {
         assertEquals(-250L, FinanceCalculations.remainingBudget(1000L, 1250L))
     }

@@ -9,6 +9,8 @@ import java.math.BigInteger
 import java.math.RoundingMode
 
 object FinanceCalculations {
+    fun monthKey(date: LocalDate): String = date.toString().take(7)
+
     fun parseMoneyToMinorUnits(value: String): Long? {
         val amount = value.trim().replace(',', '.').toBigDecimalOrNull()
             ?.takeIf { it > BigDecimal.ZERO }

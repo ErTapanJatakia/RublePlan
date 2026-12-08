@@ -70,6 +70,11 @@ class MainActivity : ComponentActivity() {
         FinanceViewModel.factory(RublePlanDatabase.getInstance(applicationContext))
     }
 
+    override fun onResume() {
+        super.onResume()
+        modulesViewModel.refreshBudgetMonth()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {

@@ -11,7 +11,9 @@ import com.rubleplan.app.data.SavingsGoalDao
 import com.rubleplan.app.data.SavingsGoalEntity
 import com.rubleplan.app.data.TransactionDao
 import com.rubleplan.app.data.TransactionEntity
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -24,14 +26,20 @@ class ModulesViewModel(
     private val savingsDao: SavingsGoalDao,
     private val transactionDao: TransactionDao
 ) : ViewModel() {
-    private val monthKey = LocalDate.now().toString().take(7)
+    private val budgetMonthKey = MutableStateFlow(FinanceCalculations.monthKey(LocalDate.now()))
     private val recurringPaymentMutex = Mutex()
     private val processedRecurringDueKeys = mutableSetOf<String>()
 
     val transactions = transactionDao.observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-    val budgets = budgetsDao.observeMonth(monthKey)
+    val budgets = budgetMonthKey
+        .flatMapLatest { monthKey -> budgetsDao.observeMonth(monthKey) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Refresh the month-scoped budget stream when the app returns to the foreground. */
+    fun refreshBudgetMonth() {
+        budgetMonthKey.value = FinanceCalculations.monthKey(LocalDate.now())
+    }
     val recurring = recurringDao.observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val savings = savingsDao.observeAll()
@@ -41,7 +49,7 @@ class ModulesViewModel(
         val minor = FinanceCalculations.parseMoneyToMinorUnits(amount) ?: return
         if (category.isBlank()) return
         viewModelScope.launch {
-            budgetsDao.saveOrUpdate(category = category.trim().take(40), monthKey = monthKey, limitMinor = minor)
+            budgetsDao.saveOrUpdate(category = category.trim().take(40), monthKey = budgetMonthKey.value, limitMinor = minor)
         }
     }
 
