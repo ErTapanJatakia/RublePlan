@@ -167,12 +167,13 @@ private fun BudgetItems(vm: ModulesViewModel) {
 @Composable
 private fun RecurringItems(vm: ModulesViewModel) {
     val items by vm.recurring.collectAsStateWithLifecycle()
+    val todayEpochDay by vm.todayEpochDay.collectAsStateWithLifecycle()
+    val today = remember(todayEpochDay) { FinanceCalculations.safeLocalDate(todayEpochDay) ?: LocalDate.now() }
     var pendingDelete by remember { mutableStateOf<RecurringPaymentEntity?>(null) }
     if (items.isEmpty()) Text(stringResource(R.string.no_recurring))
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(items, key = { it.id }) { item ->
             val dueDate = FinanceCalculations.safeLocalDate(item.nextDueEpochDay)
-            val today = LocalDate.now()
             Card(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(14.dp)) {
                     Column(Modifier.weight(1f)) {

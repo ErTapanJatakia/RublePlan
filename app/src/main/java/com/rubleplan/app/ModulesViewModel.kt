@@ -33,6 +33,8 @@ class ModulesViewModel(
     val messages = _messages.asSharedFlow()
 
     private val budgetMonthKey = MutableStateFlow(FinanceCalculations.monthKey(LocalDate.now()))
+    private val _todayEpochDay = MutableStateFlow(LocalDate.now().toEpochDay())
+    val todayEpochDay = _todayEpochDay
     private val recurringPaymentMutex = Mutex()
     private val processedRecurringDueKeys = mutableSetOf<String>()
 
@@ -44,7 +46,9 @@ class ModulesViewModel(
 
     /** Refresh the month-scoped budget stream when the app returns to the foreground. */
     fun refreshBudgetMonth() {
-        budgetMonthKey.value = FinanceCalculations.monthKey(LocalDate.now())
+        val today = LocalDate.now()
+        budgetMonthKey.value = FinanceCalculations.monthKey(today)
+        _todayEpochDay.value = today.toEpochDay()
     }
     val recurring = recurringDao.observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
