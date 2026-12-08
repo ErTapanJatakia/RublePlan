@@ -171,6 +171,8 @@ private fun RecurringItems(vm: ModulesViewModel) {
     if (items.isEmpty()) Text(stringResource(R.string.no_recurring))
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(items, key = { it.id }) { item ->
+            val dueDate = FinanceCalculations.safeLocalDate(item.nextDueEpochDay)
+            val today = LocalDate.now()
             Card(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(14.dp)) {
                     Column(Modifier.weight(1f)) {
@@ -182,8 +184,6 @@ private fun RecurringItems(vm: ModulesViewModel) {
                             else -> stringResource(R.string.frequency_unknown)
                         }
                         Text(item.category + " • " + frequencyLabel + " • " + formatRub(item.amountMinor))
-                        val dueDate = FinanceCalculations.safeLocalDate(item.nextDueEpochDay)
-                        val today = LocalDate.now()
                         val localizedDueDate = dueDate?.format(
                             DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault())
                         )
