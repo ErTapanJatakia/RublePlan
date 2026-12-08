@@ -46,7 +46,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -212,10 +215,19 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         TextButton(onClick = { selectedMonth = selectedMonth.minusMonths(1) }, modifier = Modifier.semantics { contentDescription = context.getString(R.string.previous_month) }) { Text("‹") }
+                        val selectedMonthLabel = selectedMonth.format(
+                            java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
+                        )
                         Text(
-                            selectedMonth.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())),
+                            selectedMonthLabel,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.semantics {
+                                contentDescription = context.getString(
+                                    R.string.selected_month_accessibility,
+                                    selectedMonthLabel
+                                )
+                            }
                         )
                         TextButton(
                             onClick = { selectedMonth = selectedMonth.plusMonths(1) },
@@ -331,10 +343,22 @@ private fun AddTransactionDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { type = TransactionEntity.EXPENSE }) {
+                    OutlinedButton(
+                        onClick = { type = TransactionEntity.EXPENSE },
+                        modifier = Modifier.semantics {
+                            selected = type == TransactionEntity.EXPENSE
+                            role = Role.RadioButton
+                        }
+                    ) {
                         Text(if (type == TransactionEntity.EXPENSE) "✓ " + stringResource(R.string.expense) else stringResource(R.string.expense))
                     }
-                    OutlinedButton(onClick = { type = TransactionEntity.INCOME }) {
+                    OutlinedButton(
+                        onClick = { type = TransactionEntity.INCOME },
+                        modifier = Modifier.semantics {
+                            selected = type == TransactionEntity.INCOME
+                            role = Role.RadioButton
+                        }
+                    ) {
                         Text(if (type == TransactionEntity.INCOME) "✓ " + stringResource(R.string.income_type) else stringResource(R.string.income_type))
                     }
                 }

@@ -10,6 +10,7 @@
     <string name="recent_transactions">Recent transactions</string>
     <string name="previous_month">Previous month</string>
     <string name="next_month">Next month</string>
+    <string name="selected_month_accessibility">Selected month: %1$s</string>
     <string name="no_transactions">No transactions yet. Tap + to add your first income or expense.</string>
     <string name="no_month_transactions">No transactions for this month. Tap + to add income or expense.</string>
     <string name="delete_transaction">Delete transaction</string>
