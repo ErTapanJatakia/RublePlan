@@ -58,7 +58,10 @@ def main() -> int:
         return 1
 
     errors: list[str] = []
-    declared_permissions = re.findall(r"(?m)^\s*uses-permission(?:-[\w-]+)?:", permissions)
+    declared_permissions = re.findall(
+        r"""(?m)^\s*uses-permission(?:-[\w-]+)?:\s+name=['"]([^'"]+)['"]""",
+        permissions,
+    )
     if declared_permissions:
         errors.append("Built APK contains Android permissions: " + ", ".join(declared_permissions))
 
