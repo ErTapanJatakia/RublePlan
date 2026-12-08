@@ -1,14 +1,14 @@
 # RuStore listing preparation — RublePlan V1
 
-Status: draft for publication preparation. This document does not submit or publish the app.
+Status: publication-preparation draft. This document does not submit or publish the app.
 
 ## Store identity
 
 - App name: RublePlan
 - Android application ID: `com.rubleplan.app`
-- Release version currently configured in Gradle: `1.0.0` (version code `1`)
-- Product category suggestion: Finance
-- Supported interface languages: Russian (`ru-RU`) and English (`en-IN`)
+- Release version configured in Gradle: `1.0.0` (version code `1`)
+- Suggested category: Finance
+- Interface languages: Russian (`ru-RU`) and English (`en-IN`)
 - Primary currency: Russian rubles (₽)
 - Product model: offline-first, local-only personal finance and household budgeting
 - Monetisation: none implemented in V1
@@ -17,7 +17,7 @@ Status: draft for publication preparation. This document does not submit or publ
 
 ### Short description
 
-Track income, expenses, monthly budgets, recurring payments and savings goals offline.
+Track income, expenses, budgets, payments and savings offline.
 
 ### Full description
 
@@ -47,7 +47,7 @@ Your records are local to the app. Uninstalling the app or clearing its storage 
 
 ### Краткое описание
 
-Учитывайте доходы и расходы, планируйте бюджет, платежи и накопления — без интернета.
+Доходы, расходы, бюджеты, платежи и накопления офлайн.
 
 ### Полное описание
 
@@ -73,15 +73,44 @@ RublePlan — инструмент для личного учёта и план�
 
 Записи хранятся локально в приложении. Удаление приложения или очистка его данных может привести к безвозвратной потере записей. Берегите устройство и данные приложения.
 
+## Verified RuStore publication requirements
+
+Checked against the official RuStore publication guidance on 8 December 2026:
+
+- App name: maximum 30 characters.
+- Short description: maximum 80 characters.
+- Full description: maximum 4,000 characters (prepare the opening 2,000 characters to work as a useful collapsed preview).
+- At least one developer contact method is required: email, VK group or website.
+- Mobile app screenshots are mandatory: at least 3 phone screenshots.
+- Optional tablet screenshots can be supplied separately; at least 3 are required for each device type for which screenshots are uploaded.
+- Mobile icon: PNG or JPG, 512 × 512 px, maximum 3 MB, with the background filled to all edges.
+- Phone screenshots: PNG or JPG, maximum 3 MB each, maximum 2160 × 3840 px; recommended 16:9 aspect ratio.
+- Tablet screenshots: PNG or JPG, maximum 5 MB each.
+- APK upload: digitally signed, unique package name, configured build, maximum 5 GB. Subsequent versions must retain the same package and signing identity and use a higher version number.
+- RuStore accepts APK and AAB. This V1 pipeline currently produces a signed APK; no AAB deliverable is claimed.
+- The app's current name, package, min SDK and version are sourced from the Android project, not manually invented for the listing.
+
+Official references:
+- RuStore publication requirements: https://www.rustore.ru/help/en/developers/publishing-and-verifying-apps/app-publication
+- RuStore APK/AAB signing: https://www.rustore.ru/help/en/developers/publishing-and-verifying-apps/app-publication/apk-signature
+
 ## Publication asset and metadata checklist
 
-- [ ] Confirm final store title, category and content rating in the RuStore console.
-- [ ] Confirm RuStore's current description, icon, screenshot and graphic asset dimensions before preparing final uploads.
-- [ ] Capture genuine app screenshots from the final release build; do not use mock UI or claim unimplemented features.
-- [ ] Review the final Russian and English copy in the store console for formatting and character limits.
-- [ ] Add a public privacy-policy URL only if the store submission process requires one; do not invent a URL.
+- [ ] Export the existing RublePlan brand mark as a compliant 512 × 512 PNG/JPG store icon; inspect edge fill and file size.
+- [ ] Capture at least 3 genuine phone screenshots from the final release app; do not use mock UI or claim unimplemented features.
+- [ ] Decide whether separate tablet screenshots are worthwhile; if supplied, prepare at least 3.
+- [ ] Confirm final store title, category, age rating and up to 5 optional search tags in RuStore Console.
+- [ ] Check the short descriptions and full descriptions against the character limits above.
+- [ ] Supply at least one publisher contact method in the store console.
+- [ ] Provide a public privacy-policy URL only if required by the store process; do not invent a URL.
 - [ ] Confirm the final APK artifact, package ID, version code/name and signing certificate fingerprint.
-- [ ] Perform the publisher's final release review and explicitly authorise submission.
+- [ ] Review the final store listing and explicitly authorise submission.
+
+## Android developer verification readiness
+
+Google's Android developer-verification rollout is separate from RuStore's app-moderation process. Google's published December 2026 guidance says the rollout expands globally during 2027, including installation sources beyond the initial participating stores. Before broad distribution, confirm the developer identity and register package `com.rubleplan.app` through the appropriate Android Developer Console process if required for the intended distribution. This is a future distribution-readiness check, not a claim that RuStore moderation has completed.
+
+Official guidance: https://developer.android.com/developer-verification
 
 ## V1 scope boundary
 
