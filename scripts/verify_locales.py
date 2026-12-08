@@ -14,7 +14,7 @@ LOCALES = {
     "en": ROOT / "app/src/main/res/values/strings.xml",
     "ru": ROOT / "app/src/main/res/values-ru/strings.xml",
 }
-PLACEHOLDER = re.compile(r"%(?:[1-9][0-9]*\\$)?[0-9]*[sdfoxXeg]")
+PLACEHOLDER = re.compile(r"%(?:[1-9][0-9]*\$)?[0-9]*[sdfoxXeg]")
 ANDROID_FORMAT_ESCAPE = "%%"
 
 
