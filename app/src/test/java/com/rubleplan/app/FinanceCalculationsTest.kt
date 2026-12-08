@@ -208,6 +208,31 @@ class FinanceCalculationsTest {
         ))
     }
 
+    @Test fun invalidPersistedTransactionTimestampsAreHandledWithoutCrashing() {
+        val zone = ZoneId.of("UTC")
+        assertTrue(FinanceCalculations.safeLocalDateFromEpochMillis(Long.MAX_VALUE, zone) == null)
+        assertTrue(FinanceCalculations.safeLocalDateFromEpochMillis(Long.MIN_VALUE, zone) == null)
+        assertEquals(LocalDate.of(2026, 12, 8), FinanceCalculations.safeLocalDateFromEpochMillis(
+            LocalDate.of(2026, 12, 8).atStartOfDay(zone).toInstant().toEpochMilli(), zone
+        ))
+    }
+
+    @Test fun budgetCalculationsIgnoreMalformedTransactionTimestampsSafely() {
+        val zone = ZoneId.of("UTC")
+        val budget = BudgetEntity(id = 1, category = "Food", monthKey = "2026-12", limitMinor = 10_000L)
+        val malformed = TransactionEntity(
+            title = "Malformed date", amountMinor = 5_000L, type = TransactionEntity.EXPENSE,
+            category = "Food", occurredAtEpochMillis = Long.MAX_VALUE
+        )
+        val valid = TransactionEntity(
+            title = "Valid date", amountMinor = 1_000L, type = TransactionEntity.EXPENSE,
+            category = "Food", occurredAtEpochMillis = LocalDate.of(2026, 12, 8)
+                .atStartOfDay(zone).toInstant().toEpochMilli()
+        )
+        assertEquals(1_000L, FinanceCalculations.budgetCategorySpentMinor(budget, listOf(malformed, valid), zone))
+        assertEquals(1_000L, FinanceCalculations.budgetOverviewSpentMinor(listOf(budget), listOf(malformed, valid), zone))
+    }
+
     @Test fun percentageCalculationsRemainAccurateAtLongBoundaries() {
         assertEquals(99, FinanceCalculations.budgetUsagePercent(Long.MAX_VALUE, Long.MAX_VALUE - 1L))
         assertEquals(100, FinanceCalculations.budgetUsagePercent(Long.MAX_VALUE, Long.MAX_VALUE))

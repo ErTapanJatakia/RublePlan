@@ -178,9 +178,10 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val visibleTransactions = transactions.filter { transaction ->
-        val transactionMonth = java.time.Instant.ofEpochMilli(transaction.occurredAtEpochMillis)
-            .atZone(java.time.ZoneId.systemDefault()).toLocalDate().let { YearMonth.from(it) }
-        transactionMonth == selectedMonth
+        FinanceCalculations.safeLocalDateFromEpochMillis(
+            transaction.occurredAtEpochMillis,
+            java.time.ZoneId.systemDefault()
+        )?.let { YearMonth.from(it) } == selectedMonth
     }
     val income = FinanceCalculations.sumMinorUnits(visibleTransactions.filter { it.type == TransactionEntity.INCOME }.map { it.amountMinor })
     val expenses = FinanceCalculations.sumMinorUnits(visibleTransactions.filter { it.type == TransactionEntity.EXPENSE }.map { it.amountMinor })
@@ -307,10 +308,15 @@ private fun TransactionRow(transaction: TransactionEntity, onDelete: () -> Unit)
             Column(Modifier.weight(1f)) {
                 Text(transaction.title, fontWeight = FontWeight.SemiBold)
                 Text(transaction.category, style = MaterialTheme.typography.bodySmall)
-                val transactionDate = java.time.Instant.ofEpochMilli(transaction.occurredAtEpochMillis)
-                    .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                val transactionDate = FinanceCalculations.safeLocalDateFromEpochMillis(
+                    transaction.occurredAtEpochMillis,
+                    java.time.ZoneId.systemDefault()
+                )
                 Text(
-                    transactionDate.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(Locale.getDefault())),
+                    transactionDate?.format(
+                        java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+                            .withLocale(Locale.getDefault())
+                    ) ?: stringResource(R.string.transaction_date_unavailable),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

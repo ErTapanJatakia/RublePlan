@@ -71,9 +71,11 @@ object FinanceCalculations {
         transactions: Iterable<TransactionEntity>,
         zoneId: ZoneId
     ): Long = sumMinorUnits(transactions.asSequence().filter { transaction ->
+        val transactionMonth = safeLocalDateFromEpochMillis(transaction.occurredAtEpochMillis, zoneId)
+            ?.let(::monthKey)
         transaction.type == TransactionEntity.EXPENSE &&
             transaction.category.trim().equals(budget.category.trim(), ignoreCase = true) &&
-            monthKey(Instant.ofEpochMilli(transaction.occurredAtEpochMillis).atZone(zoneId).toLocalDate()) == budget.monthKey
+            transactionMonth == budget.monthKey
     }.map { it.amountMinor }.asIterable())
 
     /**
@@ -92,9 +94,11 @@ object FinanceCalculations {
         if (budgetKeys.isEmpty()) return 0L
 
         return sumMinorUnits(transactions.asSequence().filter { transaction ->
+            val transactionMonth = safeLocalDateFromEpochMillis(transaction.occurredAtEpochMillis, zoneId)
+                ?.let(::monthKey)
             transaction.type == TransactionEntity.EXPENSE &&
-                (monthKey(Instant.ofEpochMilli(transaction.occurredAtEpochMillis)
-                    .atZone(zoneId).toLocalDate()) to transaction.category.trim().lowercase(Locale.ROOT)) in budgetKeys
+                transactionMonth != null &&
+                (transactionMonth to transaction.category.trim().lowercase(Locale.ROOT)) in budgetKeys
         }.map { it.amountMinor }.asIterable())
     }
 
@@ -127,6 +131,9 @@ object FinanceCalculations {
 
     fun safeLocalDate(epochDay: Long): LocalDate? =
         runCatching { LocalDate.ofEpochDay(epochDay) }.getOrNull()
+
+    fun safeLocalDateFromEpochMillis(epochMillis: Long, zoneId: ZoneId): LocalDate? =
+        runCatching { Instant.ofEpochMilli(epochMillis).atZone(zoneId).toLocalDate() }.getOrNull()
 
     fun nextDueEpochDay(currentDueEpochDay: Long, frequency: String): Long? = runCatching {
         val dueDate = LocalDate.ofEpochDay(currentDueEpochDay)

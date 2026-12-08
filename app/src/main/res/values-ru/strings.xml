@@ -34,6 +34,7 @@
     <string name="remaining_rub">Осталось: %1$s</string>
     <string name="delete">Удалить</string>
     <string name="no_recurring">Регулярных платежей пока нет.</string>
+    <string name="transaction_date_unavailable">Дата операции недоступна</string>
     <string name="due_date_unavailable">Дата платежа недоступна</string>
     <string name="due_overdue">Просрочено с %1$s</string>
     <string name="due_today">Срок сегодня • %1$s</string>

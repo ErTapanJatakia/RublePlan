@@ -34,6 +34,7 @@
     <string name="remaining_rub">Remaining: %1$s</string>
     <string name="delete">Delete</string>
     <string name="no_recurring">No recurring payments yet.</string>
+    <string name="transaction_date_unavailable">Transaction date unavailable</string>
     <string name="due_date_unavailable">Due date unavailable</string>
     <string name="due_overdue">Overdue since %1$s</string>
     <string name="due_today">Due today • %1$s</string>
