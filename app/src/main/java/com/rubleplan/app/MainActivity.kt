@@ -130,9 +130,9 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel
             .atZone(java.time.ZoneId.systemDefault()).toLocalDate().let { YearMonth.from(it) }
         transactionMonth == selectedMonth
     }
-    val income = visibleTransactions.filter { it.type == TransactionEntity.INCOME }.sumOf { it.amountMinor }
-    val expenses = visibleTransactions.filter { it.type == TransactionEntity.EXPENSE }.sumOf { it.amountMinor }
-    val balance = income - expenses
+    val income = FinanceCalculations.sumMinorUnits(visibleTransactions.filter { it.type == TransactionEntity.INCOME }.map { it.amountMinor })
+    val expenses = FinanceCalculations.sumMinorUnits(visibleTransactions.filter { it.type == TransactionEntity.EXPENSE }.map { it.amountMinor })
+    val balance = FinanceCalculations.subtractMinorUnits(income, expenses)
 
     Scaffold(
         topBar = { TopAppBar(title = { Text("RublePlan  ₽") }) },
