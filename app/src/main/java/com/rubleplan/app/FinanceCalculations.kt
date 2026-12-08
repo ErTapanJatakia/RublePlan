@@ -89,6 +89,9 @@ object FinanceCalculations {
     fun isOverBudget(limitMinor: Long, spentMinor: Long): Boolean =
         limitMinor >= 0L && spentMinor > limitMinor
 
+    fun isDueOnOrBeforeToday(dueEpochDay: Long, todayEpochDay: Long): Boolean =
+        dueEpochDay <= todayEpochDay
+
     fun nextDueEpochDay(currentDueEpochDay: Long, frequency: String): Long? {
         val dueDate = LocalDate.ofEpochDay(currentDueEpochDay)
         return when (frequency) {

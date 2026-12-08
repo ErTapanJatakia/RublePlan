@@ -84,6 +84,13 @@ class FinanceCalculationsTest {
         assertEquals(40, FinanceCalculations.savingsProgress(SavingsGoalEntity(title="Trip", targetMinor=10000L, savedMinor=4000L)))
         assertEquals(100, FinanceCalculations.savingsProgress(SavingsGoalEntity(title="Trip", targetMinor=10000L, savedMinor=12000L)))
     }
+    @Test fun recurringPaymentsCannotBeMarkedPaidBeforeTheirDueDate() {
+        val today = LocalDate.of(2026, 12, 8).toEpochDay()
+        assertEquals(false, FinanceCalculations.isDueOnOrBeforeToday(today + 1, today))
+        assertEquals(true, FinanceCalculations.isDueOnOrBeforeToday(today, today))
+        assertEquals(true, FinanceCalculations.isDueOnOrBeforeToday(today - 1, today))
+    }
+
     @Test fun recurringScheduleAdvancesByCalendarCadence() {
         val january31 = LocalDate.of(2026, 1, 31).toEpochDay()
         assertEquals(LocalDate.of(2026, 2, 7).toEpochDay(),

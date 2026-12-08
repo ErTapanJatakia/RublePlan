@@ -107,10 +107,15 @@ class ModulesViewModel(
                 try {
                     if (!item.isActive) return@withLock
                     val due = LocalDate.ofEpochDay(item.nextDueEpochDay)
+                    val todayEpochDay = LocalDate.now().toEpochDay()
+                    if (!FinanceCalculations.isDueOnOrBeforeToday(item.nextDueEpochDay, todayEpochDay)) {
+                        _messages.tryEmit(R.string.operation_not_completed)
+                        return@withLock
+                    }
                     val nextDueEpochDay = FinanceCalculations.nextFutureDueEpochDay(
                         currentDueEpochDay = item.nextDueEpochDay,
                         frequency = item.frequency,
-                        todayEpochDay = LocalDate.now().toEpochDay()
+                        todayEpochDay = todayEpochDay
                     ) ?: run {
                         _messages.tryEmit(R.string.operation_not_completed)
                         return@withLock
