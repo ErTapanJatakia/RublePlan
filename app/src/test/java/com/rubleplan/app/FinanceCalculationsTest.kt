@@ -2,10 +2,13 @@ package com.rubleplan.app
 
 import com.rubleplan.app.data.RecurringPaymentEntity
 import com.rubleplan.app.data.SavingsGoalEntity
+import com.rubleplan.app.data.BudgetEntity
+import com.rubleplan.app.data.TransactionEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.time.ZoneId
 
 class FinanceCalculationsTest {
     @Test fun monthKeyTracksCalendarMonthAndYearBoundary() {
@@ -20,6 +23,44 @@ class FinanceCalculationsTest {
         assertEquals(january, FinanceCalculations.dashboardMonthAfterResume(december, december, january))
         assertEquals(november, FinanceCalculations.dashboardMonthAfterResume(november, december, january))
         assertEquals(january, FinanceCalculations.dashboardMonthAfterResume(january, january, january))
+    }
+
+    @Test fun budgetOverviewCountsLegacyDuplicateCategoryBudgetsOnlyOnce() {
+        val zone = ZoneId.of("UTC")
+        val january = BudgetEntity(id = 1, category = "Food", monthKey = "2026-01", limitMinor = 10_000L)
+        val duplicate = BudgetEntity(id = 2, category = " food ", monthKey = "2026-01", limitMinor = 5_000L)
+        val february = BudgetEntity(id = 3, category = "Food", monthKey = "2026-02", limitMinor = 8_000L)
+        fun transaction(amount: Long, type: String, category: String, date: LocalDate) =
+            TransactionEntity(
+                title = "Test", amountMinor = amount, type = type, category = category,
+                occurredAtEpochMillis = date.atStartOfDay(zone).toInstant().toEpochMilli()
+            )
+
+        val transactions = listOf(
+            transaction(1_250L, TransactionEntity.EXPENSE, "FOOD", LocalDate.of(2026, 1, 10)),
+            transaction(2_000L, TransactionEntity.EXPENSE, "Food", LocalDate.of(2026, 2, 10)),
+            transaction(900L, TransactionEntity.EXPENSE, "Transport", LocalDate.of(2026, 1, 11)),
+            transaction(700L, TransactionEntity.INCOME, "Food", LocalDate.of(2026, 1, 12))
+        )
+
+        assertEquals(
+            3_250L,
+            FinanceCalculations.budgetOverviewSpentMinor(listOf(january, duplicate, february), transactions, zone)
+        )
+        // Duplicate budget rows are inputs only; aggregation does not mutate their limits or IDs.
+        assertEquals(10_000L, january.limitMinor)
+        assertEquals(5_000L, duplicate.limitMinor)
+        assertEquals(1L, january.id)
+        assertEquals(2L, duplicate.id)
+    }
+
+    @Test fun budgetOverviewReturnsZeroWithoutMatchingBudgetCategories() {
+        val transaction = TransactionEntity(
+            title = "Groceries", amountMinor = 500L, type = TransactionEntity.EXPENSE,
+            category = "Food", occurredAtEpochMillis = LocalDate.of(2026, 1, 2)
+                .atStartOfDay(ZoneId.of("UTC")).toInstant().toEpochMilli()
+        )
+        assertEquals(0L, FinanceCalculations.budgetOverviewSpentMinor(emptyList(), listOf(transaction), ZoneId.of("UTC")))
     }
 
     @Test fun budgetRemainingCanBeNegative() {

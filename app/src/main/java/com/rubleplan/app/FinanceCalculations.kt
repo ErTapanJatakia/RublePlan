@@ -3,7 +3,11 @@ package com.rubleplan.app
 import com.rubleplan.app.data.BudgetEntity
 import com.rubleplan.app.data.RecurringPaymentEntity
 import com.rubleplan.app.data.SavingsGoalEntity
+import com.rubleplan.app.data.TransactionEntity
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.Instant
+import java.util.Locale
 import java.math.BigDecimal
 import java.math.BigInteger
 import java.math.RoundingMode
@@ -41,6 +45,28 @@ object FinanceCalculations {
 
     fun remainingBudget(limitMinor: Long, spentMinor: Long): Long =
         subtractMinorUnits(limitMinor, spentMinor)
+
+    /**
+     * Counts each category/month expense once in the overview, even if legacy data
+     * contains multiple budget rows for the same category and month.
+     * The underlying budget records are never modified or discarded.
+     */
+    fun budgetOverviewSpentMinor(
+        budgets: Iterable<BudgetEntity>,
+        transactions: Iterable<TransactionEntity>,
+        zoneId: ZoneId
+    ): Long {
+        val budgetKeys = budgets.mapTo(mutableSetOf()) { budget ->
+            budget.monthKey to budget.category.trim().lowercase(Locale.ROOT)
+        }
+        if (budgetKeys.isEmpty()) return 0L
+
+        return sumMinorUnits(transactions.asSequence().filter { transaction ->
+            transaction.type == TransactionEntity.EXPENSE &&
+                (monthKey(Instant.ofEpochMilli(transaction.occurredAtEpochMillis)
+                    .atZone(zoneId).toLocalDate()) to transaction.category.trim().lowercase(Locale.ROOT)) in budgetKeys
+        }.map { it.amountMinor }.asIterable())
+    }
 
     private fun BigInteger.toLongSaturated(): Long = when {
         this > BigInteger.valueOf(Long.MAX_VALUE) -> Long.MAX_VALUE

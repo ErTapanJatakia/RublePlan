@@ -79,7 +79,7 @@ private fun BudgetItems(vm: ModulesViewModel) {
         }
     }
     val totalLimit = FinanceCalculations.sumMinorUnits(summaries.map { it.first.limitMinor })
-    val totalSpent = FinanceCalculations.sumMinorUnits(summaries.map { it.second })
+    val totalSpent = FinanceCalculations.budgetOverviewSpentMinor(items, transactions, ZoneId.systemDefault())
     val totalRemaining = FinanceCalculations.remainingBudget(totalLimit, totalSpent)
 
     if (items.isEmpty()) Text(stringResource(R.string.no_budgets))
