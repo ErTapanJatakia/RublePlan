@@ -22,6 +22,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Validate English and Russian resources
+        run: python3 scripts/verify_locales.py
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
