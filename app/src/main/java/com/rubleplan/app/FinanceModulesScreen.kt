@@ -82,12 +82,14 @@ private fun BudgetItems(vm: ModulesViewModel) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (hiddenLegacyDuplicateCount > 0) {
             item(key = "legacy-budget-duplicates") {
+                val duplicateNotice = stringResource(R.string.legacy_duplicate_budgets_notice, hiddenLegacyDuplicateCount)
+                val duplicateAccessibility = stringResource(R.string.legacy_duplicate_budgets_accessibility, hiddenLegacyDuplicateCount)
                 Text(
-                    stringResource(R.string.legacy_duplicate_budgets_notice, hiddenLegacyDuplicateCount),
+                    duplicateNotice,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.fillMaxWidth().semantics {
-                        contentDescription = stringResource(R.string.legacy_duplicate_budgets_accessibility, hiddenLegacyDuplicateCount)
+                        contentDescription = duplicateAccessibility
                     }
                 )
             }
