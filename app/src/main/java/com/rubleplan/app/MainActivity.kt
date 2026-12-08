@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,6 +38,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +58,9 @@ import androidx.lifecycle.viewModelScope
 import com.rubleplan.app.data.RublePlanDatabase
 import com.rubleplan.app.data.TransactionEntity
 import com.rubleplan.app.data.TransactionRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -88,6 +93,9 @@ class MainActivity : ComponentActivity() {
 }
 
 class FinanceViewModel(private val repository: TransactionRepository) : ViewModel() {
+    private val _messages = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+    val messages = _messages.asSharedFlow()
+
     val transactions = repository.observeTransactions()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -95,20 +103,30 @@ class FinanceViewModel(private val repository: TransactionRepository) : ViewMode
         val minor = FinanceCalculations.parseMoneyToMinorUnits(amount) ?: return
         if (title.isBlank() || category.isBlank()) return
         viewModelScope.launch {
-            repository.add(
+            try {
+                repository.add(
                 TransactionEntity(
                     title = title.trim().take(80),
                     amountMinor = minor,
                     type = type,
                     category = category.trim().take(40),
                     occurredAtEpochMillis = System.currentTimeMillis()
+                    )
                 )
-            )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _messages.tryEmit(R.string.operation_failed)
+            }
         }
     }
 
     fun delete(transaction: TransactionEntity) {
-        viewModelScope.launch { repository.delete(transaction) }
+        viewModelScope.launch {
+            try { repository.delete(transaction) }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { _messages.tryEmit(R.string.operation_failed) }
+        }
     }
 
     companion object {
@@ -125,6 +143,11 @@ class FinanceViewModel(private val repository: TransactionRepository) : ViewMode
 @Composable
 private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel: ModulesViewModel) {
     val context = LocalContext.current
+    val snackbarHostState = remember { androidx.compose.material3.SnackbarHostState() }
+    LaunchedEffect(financeViewModel, modulesViewModel) {
+        launch { financeViewModel.messages.collect { snackbarHostState.showSnackbar(context.getString(it)) } }
+        launch { modulesViewModel.messages.collect { snackbarHostState.showSnackbar(context.getString(it)) } }
+    }
     val transactions by financeViewModel.transactions.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
     var showPlanning by remember { mutableStateOf(false) }
@@ -140,6 +163,7 @@ private fun RublePlanScreen(financeViewModel: FinanceViewModel, modulesViewModel
     val balance = FinanceCalculations.subtractMinorUnits(income, expenses)
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = { TopAppBar(title = { Text("RublePlan  ₽") }) },
         floatingActionButton = {
             FloatingActionButton(onClick = { showAdd = true }) {

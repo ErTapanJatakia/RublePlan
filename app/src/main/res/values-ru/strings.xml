@@ -63,4 +63,6 @@
     <string name="budget_over_limit">%1$d%% использовано • Превышен бюджет</string>
     <string name="budget_on_track">%1$d%% использовано • В пределах бюджета</string>
     <string name="budget_usage_accessibility">Использовано бюджета: %1$d процентов</string>
+    <string name="operation_failed">Не удалось выполнить операцию. Существующие данные сохранены. Повторите попытку.</string>
+    <string name="operation_not_completed">Элемент мог измениться или достичь лимита. Обновите экран и повторите попытку.</string>
 </resources>

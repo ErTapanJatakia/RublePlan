@@ -11,6 +11,9 @@ import com.rubleplan.app.data.SavingsGoalDao
 import com.rubleplan.app.data.SavingsGoalEntity
 import com.rubleplan.app.data.TransactionDao
 import com.rubleplan.app.data.TransactionEntity
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.flatMapLatest
@@ -26,6 +29,9 @@ class ModulesViewModel(
     private val savingsDao: SavingsGoalDao,
     private val transactionDao: TransactionDao
 ) : ViewModel() {
+    private val _messages = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+    val messages = _messages.asSharedFlow()
+
     private val budgetMonthKey = MutableStateFlow(FinanceCalculations.monthKey(LocalDate.now()))
     private val recurringPaymentMutex = Mutex()
     private val processedRecurringDueKeys = mutableSetOf<String>()
@@ -45,10 +51,18 @@ class ModulesViewModel(
     val savings = savingsDao.observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    private fun launchDatabaseOperation(operation: suspend () -> Unit) {
+        viewModelScope.launch {
+            try { operation() }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { _messages.tryEmit(R.string.operation_failed) }
+        }
+    }
+
     fun addBudget(category: String, amount: String) {
         val minor = FinanceCalculations.parseMoneyToMinorUnits(amount) ?: return
         if (category.isBlank()) return
-        viewModelScope.launch {
+        launchDatabaseOperation {
             budgetsDao.saveOrUpdate(category = category.trim().take(40), monthKey = budgetMonthKey.value, limitMinor = minor)
         }
     }
@@ -56,7 +70,7 @@ class ModulesViewModel(
     fun addRecurring(title: String, category: String, amount: String, frequency: String) {
         val minor = FinanceCalculations.parseMoneyToMinorUnits(amount) ?: return
         if (title.isBlank() || category.isBlank()) return
-        viewModelScope.launch {
+        launchDatabaseOperation {
             recurringDao.insert(
                 RecurringPaymentEntity(
                     title = title.trim().take(80),
@@ -72,15 +86,16 @@ class ModulesViewModel(
     fun addSavingsGoal(title: String, target: String) {
         val minor = FinanceCalculations.parseMoneyToMinorUnits(target) ?: return
         if (title.isBlank()) return
-        viewModelScope.launch {
+        launchDatabaseOperation {
             savingsDao.insert(SavingsGoalEntity(title = title.trim().take(80), targetMinor = minor))
         }
     }
 
     fun contribute(goal: SavingsGoalEntity, amount: String) {
         val requestedMinor = FinanceCalculations.parseMoneyToMinorUnits(amount) ?: return
-        viewModelScope.launch {
-            savingsDao.addContributionWithinTarget(goal.id, requestedMinor)
+        launchDatabaseOperation {
+            val updated = savingsDao.addContributionWithinTarget(goal.id, requestedMinor)
+            if (updated != 1) _messages.tryEmit(R.string.operation_not_completed)
         }
     }
 
@@ -89,7 +104,6 @@ class ModulesViewModel(
             recurringPaymentMutex.withLock {
                 val dueKey = "${item.id}:${item.nextDueEpochDay}"
                 if (dueKey in processedRecurringDueKeys) return@withLock
-                processedRecurringDueKeys += dueKey
                 try {
                     if (!item.isActive) return@withLock
                     val due = LocalDate.ofEpochDay(item.nextDueEpochDay)
@@ -97,8 +111,11 @@ class ModulesViewModel(
                         currentDueEpochDay = item.nextDueEpochDay,
                         frequency = item.frequency,
                         todayEpochDay = LocalDate.now().toEpochDay()
-                    ) ?: return@withLock
-                    recurringDao.postPaymentOnce(
+                    ) ?: run {
+                        _messages.tryEmit(R.string.operation_not_completed)
+                        return@withLock
+                    }
+                    val posted = recurringDao.postPaymentOnce(
                         paymentId = item.id,
                         expectedDueEpochDay = item.nextDueEpochDay,
                         nextDueEpochDay = nextDueEpochDay,
@@ -111,17 +128,19 @@ class ModulesViewModel(
                             occurredAtEpochMillis = System.currentTimeMillis()
                         )
                     )
-                } catch (error: Throwable) {
-                    processedRecurringDueKeys.remove(dueKey)
-                    throw error
+                    if (posted) processedRecurringDueKeys += dueKey
+                    else _messages.tryEmit(R.string.operation_not_completed)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    _messages.tryEmit(R.string.operation_failed)
                 }
             }
         }
     }
-
-    fun deleteBudget(item: BudgetEntity) { viewModelScope.launch { budgetsDao.delete(item) } }
-    fun deleteRecurring(item: RecurringPaymentEntity) { viewModelScope.launch { recurringDao.delete(item) } }
-    fun deleteSavings(item: SavingsGoalEntity) { viewModelScope.launch { savingsDao.delete(item) } }
+    fun deleteBudget(item: BudgetEntity) { launchDatabaseOperation { budgetsDao.delete(item) } }
+    fun deleteRecurring(item: RecurringPaymentEntity) { launchDatabaseOperation { recurringDao.delete(item) } }
+    fun deleteSavings(item: SavingsGoalEntity) { launchDatabaseOperation { savingsDao.delete(item) } }
 
     companion object {
         fun factory(database: com.rubleplan.app.data.RublePlanDatabase) =

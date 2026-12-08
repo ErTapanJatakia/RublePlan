@@ -63,4 +63,6 @@
     <string name="budget_over_limit">%1$d%% used • Over budget</string>
     <string name="budget_on_track">%1$d%% used • On track</string>
     <string name="budget_usage_accessibility">Budget usage: %1$d percent</string>
+    <string name="operation_failed">Could not complete the operation. Your existing data has been kept. Please try again.</string>
+    <string name="operation_not_completed">This item may have changed or reached its limit. Refresh the screen and try again.</string>
 </resources>
