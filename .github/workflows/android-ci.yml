@@ -24,6 +24,8 @@ jobs:
         uses: actions/checkout@v4
       - name: Validate English and Russian resources
         run: python3 scripts/verify_locales.py
+      - name: Validate RuStore icon asset
+        run: python3 scripts/verify_rustore_icon.py
       - name: Test source-level verification scripts
         run: python3 -m unittest discover -s scripts -p 'test_*.py'
       - name: Validate Room persistence source safeguards
