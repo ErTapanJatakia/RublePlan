@@ -96,7 +96,7 @@ Official references:
 
 ## Publication asset and metadata checklist
 
-- [ ] Export the existing RublePlan brand mark as a compliant 512 × 512 PNG/JPG store icon; inspect edge fill and file size.
+- [x] Create and commit `branding/rubleplan-store-icon-512.png` (512 × 512 PNG, full-bleed background, under 3 MB); retain `branding/rubleplan-logo.svg` as the editable master.
 - [ ] Capture at least 3 genuine phone screenshots from the final release app; do not use mock UI or claim unimplemented features.
 - [ ] Decide whether separate tablet screenshots are worthwhile; if supplied, prepare at least 3.
 - [ ] Confirm final store title, category, age rating and up to 5 optional search tags in RuStore Console.
