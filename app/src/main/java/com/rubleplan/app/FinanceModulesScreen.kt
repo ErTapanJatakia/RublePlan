@@ -187,7 +187,7 @@ private fun SavingsItems(vm: ModulesViewModel) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(goal.title, style = MaterialTheme.typography.titleMedium)
                     Text(formatRub(goal.savedMinor) + " / " + formatRub(goal.targetMinor))
-                    val progress = if (goal.targetMinor > 0) (goal.savedMinor.toFloat() / goal.targetMinor).coerceIn(0f, 1f) else 0f
+                    val progress = FinanceCalculations.savingsProgress(goal) / 100f
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                     Text(if (goal.savedMinor >= goal.targetMinor) stringResource(R.string.goal_reached) else
                         stringResource(R.string.remaining_amount_rub, formatRub(FinanceCalculations.subtractMinorUnits(goal.targetMinor, goal.savedMinor).coerceAtLeast(0))))
@@ -219,7 +219,7 @@ private fun ContributionDialog(
         title = { Text(stringResource(R.string.add_to_goal, goal.title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.remaining_amount_rub, formatRubNumber((goal.targetMinor - goal.savedMinor).coerceAtLeast(0))))
+                Text(stringResource(R.string.remaining_amount_rub, formatRubNumber(FinanceCalculations.subtractMinorUnits(goal.targetMinor, goal.savedMinor).coerceAtLeast(0))))
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { amount = it },
