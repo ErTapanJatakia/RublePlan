@@ -132,8 +132,14 @@ object FinanceCalculations {
     fun safeLocalDate(epochDay: Long): LocalDate? =
         runCatching { LocalDate.ofEpochDay(epochDay) }.getOrNull()
 
+    /**
+     * Finance records use human calendar dates. Reject timestamps outside years 0001–9999
+     * so corrupted extreme values cannot surface as nonsensical multi-million-year dates.
+     */
     fun safeLocalDateFromEpochMillis(epochMillis: Long, zoneId: ZoneId): LocalDate? =
-        runCatching { Instant.ofEpochMilli(epochMillis).atZone(zoneId).toLocalDate() }.getOrNull()
+        runCatching { Instant.ofEpochMilli(epochMillis).atZone(zoneId).toLocalDate() }
+            .getOrNull()
+            ?.takeIf { it.year in 1..9999 }
 
     fun nextDueEpochDay(currentDueEpochDay: Long, frequency: String): Long? = runCatching {
         val dueDate = LocalDate.ofEpochDay(currentDueEpochDay)
