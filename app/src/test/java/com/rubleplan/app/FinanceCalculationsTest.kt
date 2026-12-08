@@ -11,6 +11,15 @@ class FinanceCalculationsTest {
     @Test fun budgetRemainingCanBeNegative() {
         assertEquals(-250L, FinanceCalculations.remainingBudget(1000L, 1250L))
     }
+    @Test fun financialArithmeticSaturatesInsteadOfWrapping() {
+        assertEquals(Long.MAX_VALUE, FinanceCalculations.addMinorUnits(Long.MAX_VALUE, 1L))
+        assertEquals(Long.MIN_VALUE, FinanceCalculations.subtractMinorUnits(Long.MIN_VALUE, 1L))
+        assertEquals(Long.MAX_VALUE, FinanceCalculations.sumMinorUnits(listOf(Long.MAX_VALUE, 1L)))
+        assertEquals(Long.MIN_VALUE, FinanceCalculations.sumMinorUnits(listOf(Long.MIN_VALUE, -1L)))
+        assertEquals(Long.MIN_VALUE, FinanceCalculations.remainingBudget(Long.MIN_VALUE, 1L))
+        assertEquals(Long.MAX_VALUE, FinanceCalculations.remainingBudget(Long.MAX_VALUE, -1L))
+    }
+
     @Test fun budgetUsageIsBoundedForProgressDisplay() {
         assertEquals(75, FinanceCalculations.budgetUsagePercent(1000L, 750L))
         assertEquals(100, FinanceCalculations.budgetUsagePercent(1000L, 1500L))
