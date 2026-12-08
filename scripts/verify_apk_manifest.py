@@ -15,6 +15,14 @@ EXPECTED_VERSION_CODE = "1"
 EXPECTED_VERSION_NAME = "1.0.0"
 MIN_TARGET_SDK = 35
 
+# AndroidX Core declares this signature-protected permission for its
+# non-exported dynamic receiver compatibility mechanism. It does not grant
+# the application a runtime device capability. Keep this exact allowlist
+# narrow so newly introduced permissions still fail verification.
+ALLOWED_LIBRARY_PERMISSIONS = {
+    "com.rubleplan.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+}
+
 
 def find_aapt() -> Path:
     sdk_root = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
@@ -22,7 +30,9 @@ def find_aapt() -> Path:
         raise RuntimeError("ANDROID_HOME or ANDROID_SDK_ROOT is not configured")
     candidates = sorted(
         Path(sdk_root).glob("build-tools/*/aapt"),
-        key=lambda path: tuple(int(part) if part.isdigit() else 0 for part in re.findall(r"\d+|\D+", str(path)) if part.isdigit()),
+        key=lambda path: tuple(
+            int(part) for part in re.findall(r"\d+", str(path))
+        ),
     )
     if not candidates:
         raise RuntimeError("Android aapt executable was not found")
@@ -37,6 +47,13 @@ def run_aapt(aapt: Path, *arguments: str) -> str:
         text=True,
     )
     return result.stdout
+
+
+def extract_declared_permissions(permission_dump: str) -> list[str]:
+    return re.findall(
+        r"""(?m)^\s*uses-permission(?:-[\w-]+)?:\s+name=['"]([^'"]+)['"]""",
+        permission_dump,
+    )
 
 
 def main() -> int:
@@ -58,14 +75,18 @@ def main() -> int:
         return 1
 
     errors: list[str] = []
-    declared_permissions = re.findall(
-        r"""(?m)^\s*uses-permission(?:-[\w-]+)?:\s+name=['"]([^'"]+)['"]""",
-        permissions,
-    )
-    if declared_permissions:
-        errors.append("Built APK contains Android permissions: " + ", ".join(declared_permissions))
+    declared_permissions = extract_declared_permissions(permissions)
+    unexpected_permissions = sorted(set(declared_permissions) - ALLOWED_LIBRARY_PERMISSIONS)
+    if unexpected_permissions:
+        errors.append(
+            "Built APK contains unexpected Android permissions: "
+            + ", ".join(unexpected_permissions)
+        )
 
-    package_match = re.search(r"(?m)^package: name='([^']+)' versionCode='([^']+)' versionName='([^']*)'", badging)
+    package_match = re.search(
+        r"(?m)^package: name='([^']+)' versionCode='([^']+)' versionName='([^']*)'",
+        badging,
+    )
     if not package_match:
         errors.append("Could not read package identity from APK badging")
     else:
@@ -87,7 +108,9 @@ def main() -> int:
 
     print(
         f"APK manifest verified: {EXPECTED_PACKAGE} v{EXPECTED_VERSION_NAME} "
-        f"(code {EXPECTED_VERSION_CODE}), target SDK >= {MIN_TARGET_SDK}, no declared permissions."
+        f"(code {EXPECTED_VERSION_CODE}), target SDK >= {MIN_TARGET_SDK}; "
+        "no runtime/device-capability permissions and only the approved "
+        "AndroidX internal signature permission, if present."
     )
     return 0
 

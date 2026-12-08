@@ -24,6 +24,8 @@ jobs:
         uses: actions/checkout@v4
       - name: Validate English and Russian resources
         run: python3 scripts/verify_locales.py
+      - name: Test APK manifest verifier
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
       - name: Validate Android offline security baseline
         run: python3 scripts/verify_android_security.py
       - name: Set up JDK 17
