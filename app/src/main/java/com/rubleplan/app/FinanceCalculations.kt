@@ -13,6 +13,25 @@ import java.math.BigInteger
 import java.math.RoundingMode
 
 object FinanceCalculations {
+    const val MAX_TITLE_LENGTH = 80
+    const val MAX_CATEGORY_LENGTH = 40
+
+    /** Returns trimmed user text only when it is non-empty, bounded and free of control characters. */
+    fun normalizeRequiredText(value: String, maxLength: Int): String? {
+        if (maxLength <= 0) return null
+        val normalized = value.trim()
+        if (normalized.isEmpty() || normalized.length > maxLength || normalized.any(Char::isISOControl)) return null
+        return normalized
+    }
+
+    fun isValidTransactionType(type: String): Boolean =
+        type == TransactionEntity.INCOME || type == TransactionEntity.EXPENSE
+
+    fun isValidRecurringFrequency(frequency: String): Boolean =
+        frequency == RecurringPaymentEntity.WEEKLY ||
+            frequency == RecurringPaymentEntity.MONTHLY ||
+            frequency == RecurringPaymentEntity.YEARLY
+
     fun monthKey(date: LocalDate): String = date.toString().take(7)
 
     /** Move a dashboard that was following the current month forward on resume,

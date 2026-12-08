@@ -11,6 +11,25 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 class FinanceCalculationsTest {
+    @Test fun userTextValidationTrimsAndRejectsBlankOversizedOrControlText() {
+        assertEquals("Rent", FinanceCalculations.normalizeRequiredText("  Rent  ", 80))
+        assertEquals(null, FinanceCalculations.normalizeRequiredText("   ", 80))
+        assertEquals(null, FinanceCalculations.normalizeRequiredText("x".repeat(81), 80))
+        assertEquals(null, FinanceCalculations.normalizeRequiredText("Rent\\nTransfer", 80))
+        assertEquals("Квартира", FinanceCalculations.normalizeRequiredText(" Квартира ", 40))
+        assertEquals(null, FinanceCalculations.normalizeRequiredText("Name", 0))
+    }
+
+    @Test fun transactionAndRecurringEnumsRejectUnknownValues() {
+        assertTrue(FinanceCalculations.isValidTransactionType(TransactionEntity.INCOME))
+        assertTrue(FinanceCalculations.isValidTransactionType(TransactionEntity.EXPENSE))
+        assertEquals(false, FinanceCalculations.isValidTransactionType("TRANSFER"))
+        assertTrue(FinanceCalculations.isValidRecurringFrequency(RecurringPaymentEntity.WEEKLY))
+        assertTrue(FinanceCalculations.isValidRecurringFrequency(RecurringPaymentEntity.MONTHLY))
+        assertTrue(FinanceCalculations.isValidRecurringFrequency(RecurringPaymentEntity.YEARLY))
+        assertEquals(false, FinanceCalculations.isValidRecurringFrequency("DAILY"))
+    }
+
     @Test fun monthKeyTracksCalendarMonthAndYearBoundary() {
         assertEquals("2026-12", FinanceCalculations.monthKey(LocalDate.of(2026, 12, 31)))
         assertEquals("2027-01", FinanceCalculations.monthKey(LocalDate.of(2027, 1, 1)))

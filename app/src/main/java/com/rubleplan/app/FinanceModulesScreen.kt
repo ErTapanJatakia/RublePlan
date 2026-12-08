@@ -322,8 +322,8 @@ private fun ContributionDialog(
 @Composable
 private fun BudgetEntryDialog(close: () -> Unit, save: (String, String) -> Unit) {
     var category by remember { mutableStateOf("") }; var amount by remember { mutableStateOf("") }
-    EntryDialog(stringResource(R.string.monthly_budget), close, { save(category, amount) }, category.isNotBlank() && validMoney(amount)) {
-        OutlinedTextField(category, { category = it }, label = { Text(stringResource(R.string.category)) })
+    EntryDialog(stringResource(R.string.monthly_budget), close, { save(category, amount) }, FinanceCalculations.normalizeRequiredText(category, FinanceCalculations.MAX_CATEGORY_LENGTH) != null && validMoney(amount)) {
+        OutlinedTextField(category, { if (it.length <= FinanceCalculations.MAX_CATEGORY_LENGTH) category = it }, label = { Text(stringResource(R.string.category)) }, singleLine = true)
         OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.monthly_limit_rub)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
     }
 }
@@ -332,9 +332,11 @@ private fun BudgetEntryDialog(close: () -> Unit, save: (String, String) -> Unit)
 private fun RecurringEntryDialog(close: () -> Unit, save: (String, String, String, String) -> Unit) {
     var title by remember { mutableStateOf("") }; var category by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }; var frequency by remember { mutableStateOf(RecurringPaymentEntity.MONTHLY) }
-    EntryDialog(stringResource(R.string.recurring_payment), close, { save(title, category, amount, frequency) }, title.isNotBlank() && category.isNotBlank() && validMoney(amount)) {
-        OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.payment_name)) })
-        OutlinedTextField(category, { category = it }, label = { Text(stringResource(R.string.category_label)) })
+    EntryDialog(stringResource(R.string.recurring_payment), close, { save(title, category, amount, frequency) },
+        FinanceCalculations.normalizeRequiredText(title, FinanceCalculations.MAX_TITLE_LENGTH) != null &&
+            FinanceCalculations.normalizeRequiredText(category, FinanceCalculations.MAX_CATEGORY_LENGTH) != null && validMoney(amount)) {
+        OutlinedTextField(title, { if (it.length <= FinanceCalculations.MAX_TITLE_LENGTH) title = it }, label = { Text(stringResource(R.string.payment_name)) }, singleLine = true)
+        OutlinedTextField(category, { if (it.length <= FinanceCalculations.MAX_CATEGORY_LENGTH) category = it }, label = { Text(stringResource(R.string.category_label)) }, singleLine = true)
         OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.amount_rub)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf(
@@ -359,8 +361,9 @@ private fun RecurringEntryDialog(close: () -> Unit, save: (String, String, Strin
 @Composable
 private fun SavingsEntryDialog(close: () -> Unit, save: (String, String) -> Unit) {
     var title by remember { mutableStateOf("") }; var amount by remember { mutableStateOf("") }
-    EntryDialog(stringResource(R.string.savings_goal), close, { save(title, amount) }, title.isNotBlank() && validMoney(amount)) {
-        OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.goal_name)) })
+    EntryDialog(stringResource(R.string.savings_goal), close, { save(title, amount) },
+        FinanceCalculations.normalizeRequiredText(title, FinanceCalculations.MAX_TITLE_LENGTH) != null && validMoney(amount)) {
+        OutlinedTextField(title, { if (it.length <= FinanceCalculations.MAX_TITLE_LENGTH) title = it }, label = { Text(stringResource(R.string.goal_name)) }, singleLine = true)
         OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.target_rub)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
     }
 }

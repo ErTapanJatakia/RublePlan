@@ -64,21 +64,32 @@ class ModulesViewModel(
     }
 
     fun addBudget(category: String, amount: String) {
-        val minor = FinanceCalculations.parseMoneyToMinorUnits(amount) ?: return
-        if (category.isBlank()) return
+        val normalizedCategory = FinanceCalculations.normalizeRequiredText(category, FinanceCalculations.MAX_CATEGORY_LENGTH)
+        val minor = FinanceCalculations.parseMoneyToMinorUnits(amount)
+        if (normalizedCategory == null || minor == null) {
+            _messages.tryEmit(R.string.operation_not_completed)
+            return
+        }
         launchDatabaseOperation {
-            budgetsDao.saveOrUpdate(category = category.trim().take(40), monthKey = budgetMonthKey.value, limitMinor = minor)
+            budgetsDao.saveOrUpdate(category = normalizedCategory, monthKey = budgetMonthKey.value, limitMinor = minor)
         }
     }
 
     fun addRecurring(title: String, category: String, amount: String, frequency: String) {
-        val minor = FinanceCalculations.parseMoneyToMinorUnits(amount) ?: return
-        if (title.isBlank() || category.isBlank()) return
+        val normalizedTitle = FinanceCalculations.normalizeRequiredText(title, FinanceCalculations.MAX_TITLE_LENGTH)
+        val normalizedCategory = FinanceCalculations.normalizeRequiredText(category, FinanceCalculations.MAX_CATEGORY_LENGTH)
+        val minor = FinanceCalculations.parseMoneyToMinorUnits(amount)
+        if (normalizedTitle == null || normalizedCategory == null || minor == null ||
+            !FinanceCalculations.isValidRecurringFrequency(frequency)
+        ) {
+            _messages.tryEmit(R.string.operation_not_completed)
+            return
+        }
         launchDatabaseOperation {
             recurringDao.insert(
                 RecurringPaymentEntity(
-                    title = title.trim().take(80),
-                    category = category.trim().take(40),
+                    title = normalizedTitle,
+                    category = normalizedCategory,
                     amountMinor = minor,
                     frequency = frequency,
                     nextDueEpochDay = LocalDate.now().toEpochDay()
@@ -88,10 +99,14 @@ class ModulesViewModel(
     }
 
     fun addSavingsGoal(title: String, target: String) {
-        val minor = FinanceCalculations.parseMoneyToMinorUnits(target) ?: return
-        if (title.isBlank()) return
+        val normalizedTitle = FinanceCalculations.normalizeRequiredText(title, FinanceCalculations.MAX_TITLE_LENGTH)
+        val minor = FinanceCalculations.parseMoneyToMinorUnits(target)
+        if (normalizedTitle == null || minor == null) {
+            _messages.tryEmit(R.string.operation_not_completed)
+            return
+        }
         launchDatabaseOperation {
-            savingsDao.insert(SavingsGoalEntity(title = title.trim().take(80), targetMinor = minor))
+            savingsDao.insert(SavingsGoalEntity(title = normalizedTitle, targetMinor = minor))
         }
     }
 

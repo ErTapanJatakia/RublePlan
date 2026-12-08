@@ -107,16 +107,23 @@ class FinanceViewModel(private val repository: TransactionRepository) : ViewMode
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun add(title: String, amount: String, type: String, category: String) {
-        val minor = FinanceCalculations.parseMoneyToMinorUnits(amount) ?: return
-        if (title.isBlank() || category.isBlank()) return
+        val normalizedTitle = FinanceCalculations.normalizeRequiredText(title, FinanceCalculations.MAX_TITLE_LENGTH)
+        val normalizedCategory = FinanceCalculations.normalizeRequiredText(category, FinanceCalculations.MAX_CATEGORY_LENGTH)
+        val minor = FinanceCalculations.parseMoneyToMinorUnits(amount)
+        if (normalizedTitle == null || normalizedCategory == null || minor == null ||
+            !FinanceCalculations.isValidTransactionType(type)
+        ) {
+            _messages.tryEmit(R.string.operation_not_completed)
+            return
+        }
         viewModelScope.launch {
             try {
                 repository.add(
                 TransactionEntity(
-                    title = title.trim().take(80),
+                    title = normalizedTitle,
                     amountMinor = minor,
                     type = type,
-                    category = category.trim().take(40),
+                    category = normalizedCategory,
                     occurredAtEpochMillis = System.currentTimeMillis()
                     )
                 )
@@ -368,7 +375,7 @@ private fun AddTransactionDialog(
                         Text(if (type == TransactionEntity.INCOME) "✓ " + stringResource(R.string.income_type) else stringResource(R.string.income_type))
                     }
                 }
-                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text(stringResource(R.string.description)) }, singleLine = true)
+                OutlinedTextField(value = title, onValueChange = { if (it.length <= FinanceCalculations.MAX_TITLE_LENGTH) title = it }, label = { Text(stringResource(R.string.description)) }, singleLine = true)
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { amount = it },
@@ -376,12 +383,13 @@ private fun AddTransactionDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true
                 )
-                OutlinedTextField(value = category, onValueChange = { category = it }, label = { Text(stringResource(R.string.category)) }, singleLine = true)
+                OutlinedTextField(value = category, onValueChange = { if (it.length <= FinanceCalculations.MAX_CATEGORY_LENGTH) category = it }, label = { Text(stringResource(R.string.category)) }, singleLine = true)
             }
         },
         confirmButton = {
             Button(
-                enabled = title.isNotBlank() && category.isNotBlank() &&
+                enabled = FinanceCalculations.normalizeRequiredText(title, FinanceCalculations.MAX_TITLE_LENGTH) != null &&
+                    FinanceCalculations.normalizeRequiredText(category, FinanceCalculations.MAX_CATEGORY_LENGTH) != null &&
                     FinanceCalculations.parseMoneyToMinorUnits(amount) != null,
                 onClick = { onSave(title, amount, type, category) }
             ) { Text(stringResource(R.string.save)) }
