@@ -76,6 +76,8 @@ def validate_png(data: bytes) -> list[str]:
         errors.append("PNG is missing image data")
     if not seen_iend:
         errors.append("PNG is missing IEND")
+        if offset < len(data) and not any("truncated chunk" in error for error in errors):
+            errors.append("PNG contains a truncated chunk")
     if dimensions is not None and dimensions != EXPECTED_SIZE:
         errors.append(f"Icon dimensions must be 512 × 512, got {dimensions[0]} × {dimensions[1]}")
     if has_transparency:
